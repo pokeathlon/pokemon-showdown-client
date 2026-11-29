@@ -1209,10 +1209,9 @@ export const Dex = new class implements ModdedDex {
 				return `transparent url(${Dex.resourcePrefix}sprites/fangame-sprites/mariomon/iconsprites/${iconId}.gif) no-repeat 4px -1px`;
 			}
 
-		if (species.tags.includes("Rejuvenation")) {
-			// return `image-rendering:pixelated;background-image:url(https://play.pokeathlon.com/sprites/fangame-sprites/mariomon/front/${id}.png);background-position:5px 0px;background-repeat:no-repeat;background-size:30px;${fainted}`;
-			return `image-rendering:pixelated;background:transparent;background-image:url(https://play.pokeathlon.com/sprites/fangame-sprites/rejuvenation/iconsprites/${id}.gif);background-repeat:no-repeat;background-size:32px 32px;width:40px;height:30px;background-position:4px 0;${fainted}`;
-		}
+			if (species.eggGroups.includes("Rejuvenation")) {
+				return `transparent url(${Dex.resourcePrefix}sprites/fangame-sprites/rejuvenation/iconsprites/${iconId}.gif) no-repeat 4px 0 / 32px 32px`;
+			}
 
 			if (species.eggGroups.includes("Soulstones")) {
 				return `transparent url(${Dex.resourcePrefix}sprites/fangame-sprites/soulstones/iconsprites/${iconId}.png) no-repeat 4px -1px / 32px`;
