@@ -3293,6 +3293,13 @@ export class Battle {
 				const suffix = isBattlefield ? 'field' : 'terrain';
 				this.pseudoWeather = this.pseudoWeather.filter(([name]) => !toID(name).endsWith(suffix));
 				if (this.gen > 6) maxTimeLeft = 8;
+				if (this.dex.modid === 'gen9rejuvenation' && !kwArgs.from && (
+					(effect.id === 'electricterrain' && ['iondeluge', 'plasmafists'].includes(this.lastMove)) ||
+					(effect.id === 'mistyterrain' && this.lastMove === 'mist')
+				)) {
+					minTimeLeft = 3;
+					maxTimeLeft = 6;
+				}
 			} else if (effect.id === 'trickroom') {
 				for (let i = this.pseudoWeather.length - 1; i >= 0; i--) {
 					let pwID = toID(this.pseudoWeather[i][0]);
@@ -3304,6 +3311,13 @@ export class Battle {
 				maxTimeLeft = kwArgs.persistent ? 10 : 8;
 			}
 			if (kwArgs.persistent) minTimeLeft += 2;
+			if (this.dex.modid === 'gen9rejuvenation' && ['gravity', 'magicroom', 'trickroom', 'wonderroom'].includes(effect.id)) {
+				maxTimeLeft = minTimeLeft + 3;
+				if (this.hasPseudoWeather('Dimensional Field')) {
+					minTimeLeft = 3;
+					maxTimeLeft = 8;
+				}
+			}
 			this.addPseudoWeather(effect.name, minTimeLeft, maxTimeLeft);
 
 			switch (effect.id) {

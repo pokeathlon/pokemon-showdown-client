@@ -580,7 +580,7 @@ export class TeamEditorState extends PSModel {
 			) {
 				minAtk = false;
 			} else if (
-				['metronome', 'assist', 'copycat', 'mefirst', 'photongeyser', 'shellsidearm', 'terablast'].includes(move.id) ||
+				['metronome', 'assist', 'copycat', 'mefirst', 'photongeyser', 'shellsidearm', 'beasthunter', 'terablast'].includes(move.id) ||
 				(this.gen === 5 && move.id === 'naturepower')
 			) {
 				minAtk = false;

@@ -800,7 +800,11 @@ export class BattleTooltips {
 		if (move.id === 'terrainpulse' && moveType === '???' && this.battle.hasPseudoWeather('New World Field')) {
 			text += ' ' + TL`(random type)`;
 		}
-		text += ` ${Dex.getCategoryIcon(category)}</h2>`;
+		if (move.id === 'beasthunter') {
+			text += ` ${Dex.getCategoryIcon('Physical')} / ${Dex.getCategoryIcon('Special')}</h2>`;
+		} else {
+			text += ` ${Dex.getCategoryIcon(category)}</h2>`;
+		}
 
 		let powerMove = move;
 		let powerType = moveType;
