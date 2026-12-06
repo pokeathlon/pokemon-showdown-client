@@ -593,7 +593,7 @@ export class BattleTooltips {
 		'Snowy Mountain Field': ['Avalanche', 'Ice'],
 		'Deep Earth Field': ['Gravity', 'Ground'],
 		'Volcanic Top Field': ['Eruption', 'Fire'],
-		'Deux Finalis Field': ['Smelling Salts', 'Rock'],
+		'Deux Finalis Field': ['Smelling Salts', 'Normal'],
 	};
 
 	static zMoveTable: { [type in Dex.TypeName]: string } = {
@@ -2121,6 +2121,7 @@ export class BattleTooltips {
 		if (!pokemon) return [moveType, category];
 
 		let pokemonTypes = pokemon.getTypeList(serverPokemon);
+		const rejuv = this.battle.dex.modid === 'gen9rejuvenation';
 		value.reset();
 		if (move.id === 'revelationdance') {
 			moveType = pokemonTypes[0];
@@ -2144,7 +2145,6 @@ export class BattleTooltips {
 		}
 		// Weather and pseudo-weather type changes.
 		if (move.id === 'weatherball') {
-			const rejuv = this.battle.dex.modid === 'gen9rejuvenation';
 			if (value.abilityModify(0, 'Mega Sol')) {
 				moveType = 'Fire';
 			} else if (value.weatherModify(0)) {
@@ -2184,10 +2184,9 @@ export class BattleTooltips {
 				}
 			}
 		}
-		if (move.id === 'terrainpulse' && pokemon.isGrounded(serverPokemon)) {
-			const rejuv = this.battle.dex.modid === 'gen9rejuvenation';
+		if (move.id === 'terrainpulse' && (rejuv || pokemon.isGrounded(serverPokemon))) {
 			const terrain = this.battle.pseudoWeather.find(([name]) => name.endsWith(' Terrain'))?.[0] || '';
-			const field = rejuv && (!terrain || terrain === 'Rainbow Terrain') ? this.battle.pseudoWeather.find(([name]) => name.endsWith(' Field'))?.[0] || terrain : terrain;
+			const field = terrain || (rejuv && this.battle.pseudoWeather.find(([name]) => name.endsWith(' Field'))?.[0]) || '';
 			moveType = BattleTooltips.fieldMoves[field]?.[1] || 'Normal';
 			if (!rejuv && item.id === 'fieldcleats') moveType = 'Normal';
 			if (field === 'Crystal Cavern Field') moveType = this.battle.fieldState.crystalType || '???';
@@ -2254,7 +2253,7 @@ export class BattleTooltips {
 					if (value.abilityModify(0, 'Aerilate')) moveType = 'Flying';
 					if (value.abilityModify(0, 'Dragonize')) moveType = 'Dragon';
 					if (value.abilityModify(0, 'Galvanize')) moveType = 'Electric';
-					if (value.abilityModify(0, 'Pixilate')) moveType = 'Fairy';
+					if (!(rejuv && this.battle.hasPseudoWeather('Glitch Field')) && value.abilityModify(0, 'Pixilate')) moveType = 'Fairy';
 					if (value.abilityModify(0, 'Refrigerate')) moveType = 'Ice';
 					if (value.abilityModify(0, 'Intoxicate')) moveType = 'Poison';
 					if (value.abilityModify(0, 'Atomizate')) moveType = 'Nuclear';
@@ -2350,13 +2349,8 @@ export class BattleTooltips {
 				this.battle.hasPseudoWeather('Fairy Tale Field')) {
 				moveType = 'Steel';
 			} else if (this.battle.hasPseudoWeather('Glitch Field')) {
-				if (moveType === 'Fairy') moveType = 'Normal';
-				if (category !== 'Status') {
-					if (Dex.getGen3Category(moveType) === 'Special') category = 'Special';
-					if (['Normal', 'Fighting', 'Flying', 'Poison', 'Ground', 'Rock', 'Bug', 'Ghost', 'Steel'].includes(moveType)) {
-						category = 'Physical';
-					}
-				}
+				if (moveType === 'Fairy') moveType = '???';
+				if (category !== 'Status') category = Dex.getGen3Category(moveType);
 			}
 		}
 
@@ -2816,7 +2810,7 @@ export class BattleTooltips {
 			let min = Infinity;
 			let max = 0;
 			for (const type of Dex.types.all()) {
-				if (type.name === '???' || !this.battle.dex.types.get(type.name).exists) continue;
+				if (['???', 'Shadow', 'Stellar'].includes(type.name) || !this.battle.dex.types.get(type.name).exists) continue;
 				const power = this.getMoveBasePower(move, type.name as Dex.TypeName, value, target);
 				min = Math.min(min, power.value);
 				max = Math.max(max, power.maxValue || power.value);
@@ -2972,8 +2966,8 @@ export class BattleTooltips {
 		if (move.id === 'mistbarrage' && this.battle.hasPseudoWeather('Misty Terrain') && heldItem.id !== 'fieldcleats') {
 			value.modify(1.5, 'Misty Terrain');
 		}
-		if (move.id === 'terrainpulse' && pokemon.isGrounded(serverPokemon) &&
-			(rejuv || heldItem.id !== 'fieldcleats') && this.battle.pseudoWeather.some(([name]) => name.endsWith(' Terrain'))) {
+		if (move.id === 'terrainpulse' && (rejuv ? field || terrain : pokemon.isGrounded(serverPokemon) &&
+			heldItem.id !== 'fieldcleats' && this.battle.pseudoWeather.some(([name]) => name.endsWith(' Terrain')))) {
 			value.modify(2, 'Terrain Pulse boost');
 		}
 		if (
@@ -3164,7 +3158,7 @@ export class BattleTooltips {
 				value.abilityModify(['Sky Field', 'Mountain Field', 'Snowy Mountain Field'].includes(field) ? 1.5 : boost, 'Aerilate');
 				value.abilityModify(1.2, "Dragonize");
 				if (!fieldGalvanize) value.abilityModify(1.2, 'Galvanize');
-				value.abilityModify(terrain === 'Misty Terrain' ? 1.5 : boost, 'Pixilate');
+				if (field !== 'Glitch Field') value.abilityModify(terrain === 'Misty Terrain' ? 1.5 : boost, 'Pixilate');
 				const iceField = ['Icy Field', 'Frozen Dimensional Field', 'Snowy Mountain Field'].includes(field);
 				value.abilityModify(iceField ? 1.5 : boost, 'Refrigerate');
 				value.abilityModify(this.battle.gen > 6 ? 1.2 : 1.3, "Intoxicate");

@@ -1329,7 +1329,7 @@ export const Dex = new class implements ModdedDex {
 
 	getItemIcon(item: any) {
 		let num = 0;
-		if (typeof item === 'string' && window.BattleItems) item = window.BattleItems[toID(item)];
+		if (typeof item === 'string' && window.BattleItems) item = Dex.items.get(item);
 		if (item?.spritenum) num = item.spritenum;
 		if (num === -1) return 'background:transparent url(' + Dex.resourcePrefix + 'sprites/fangame-sprites/insurgence/items/' + item.id + '.png) center/24px';
 		if (num === -2) return 'background:transparent url(' + Dex.resourcePrefix + 'sprites/fangame-sprites/uranium/items/' + item.id + '.png) center/24px';
