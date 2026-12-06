@@ -968,6 +968,188 @@ License: GPLv2
 	background: #7A8CB3 url(https://play.pokeathlon.com/sprites/fangame-sprites/rejuvenation/fields/weather-frozendimensionalfield.png) no-repeat scroll left top;
 	color: #7BB5CB;
 }
+.backalleyfieldweather {
+	background: #00000D url(https://play.pokeathlon.com/sprites/fangame-sprites/rejuvenation/fields/weather-backalleyfield.png) no-repeat scroll left top;
+	color: #61616E;
+}
+.beachfieldweather {
+	background: #ECC6A0 url(https://play.pokeathlon.com/sprites/fangame-sprites/rejuvenation/fields/weather-beachfield.png) no-repeat scroll left top;
+	color: #41B1E3;
+}
+.bewitchedwoodsfieldweather {
+	background: #0E1A23 url(https://play.pokeathlon.com/sprites/fangame-sprites/rejuvenation/fields/weather-bewitchedwoodsfield.png) no-repeat scroll left top;
+	color: #050D13;
+}
+.bigtoparenafieldweather {
+	background: #693125 url(https://play.pokeathlon.com/sprites/fangame-sprites/rejuvenation/fields/weather-bigtoparenafield.png) no-repeat scroll left top;
+	color: #825048;
+}
+.blessedfieldweather {
+	background: #BB9B74 url(https://play.pokeathlon.com/sprites/fangame-sprites/rejuvenation/fields/weather-blessedfield.png) no-repeat scroll left top;
+	color: #A07F5B;
+}
+.cavefieldweather {
+	background: #906E50 url(https://play.pokeathlon.com/sprites/fangame-sprites/rejuvenation/fields/weather-cavefield.png) no-repeat scroll left top;
+	color: #785945;
+}
+.chessboardfieldweather {
+	background: #040404 url(https://play.pokeathlon.com/sprites/fangame-sprites/rejuvenation/fields/weather-chessboardfield.png) no-repeat scroll left top;
+	color: #B6BFC3;
+}
+.cityfieldweather {
+	background: #34302C url(https://play.pokeathlon.com/sprites/fangame-sprites/rejuvenation/fields/weather-cityfield.png) no-repeat scroll left top;
+	color: #715C4B;
+}
+.colosseumfieldweather {
+	background: #3C2B26 url(https://play.pokeathlon.com/sprites/fangame-sprites/rejuvenation/fields/weather-colosseumfield.png) no-repeat scroll left top;
+	color: #171212;
+}
+.concertvenuefieldweather {
+	background: #160613 url(https://play.pokeathlon.com/sprites/fangame-sprites/rejuvenation/fields/weather-concertvenuefield.png) no-repeat scroll left top;
+	color: #3A3640;
+}
+.concertvenuefieldweather.stage2 {
+	background-image: url(https://play.pokeathlon.com/sprites/fangame-sprites/rejuvenation/fields/weather-concertvenuefield2.png);
+}
+.concertvenuefieldweather.stage3 {
+	background-image: url(https://play.pokeathlon.com/sprites/fangame-sprites/rejuvenation/fields/weather-concertvenuefield3.png);
+}
+.concertvenuefieldweather.stage4 {
+	background-image: url(https://play.pokeathlon.com/sprites/fangame-sprites/rejuvenation/fields/weather-concertvenuefield4.png);
+}
+.corrosivefieldweather {
+	background: #56524F url(https://play.pokeathlon.com/sprites/fangame-sprites/rejuvenation/fields/weather-corrosivefield.png) no-repeat scroll left top;
+	color: #855B6A;
+}
+.corruptedcavefieldweather {
+	background: #34682E url(https://play.pokeathlon.com/sprites/fangame-sprites/rejuvenation/fields/weather-corruptedcavefield.png) no-repeat scroll left top;
+	color: #557B3A;
+}
+.crystalcavernfieldweather {
+	background: #706280 url(https://play.pokeathlon.com/sprites/fangame-sprites/rejuvenation/fields/weather-crystalcavernfield.png) no-repeat scroll left top;
+	color: #594B6B;
+}
+.darkcrystalcavernfieldweather {
+	background: #332E36 url(https://play.pokeathlon.com/sprites/fangame-sprites/rejuvenation/fields/weather-darkcrystalcavernfield.png) no-repeat scroll left top;
+	color: #09090C;
+}
+.deepearthfieldweather {
+	background: #181620 url(https://play.pokeathlon.com/sprites/fangame-sprites/rejuvenation/fields/weather-deepearthfield.png) no-repeat scroll left top;
+	color: #110B16;
+}
+.desertfieldweather {
+	background: #FFF5A2 url(https://play.pokeathlon.com/sprites/fangame-sprites/rejuvenation/fields/weather-desertfield.png) no-repeat scroll left top;
+	color: #D69535;
+}
+.deuxfinalisfieldweather {
+	background: #FDFDFD url(https://play.pokeathlon.com/sprites/fangame-sprites/rejuvenation/fields/weather-deuxfinalisfield.png) no-repeat scroll left top;
+	color: #FCFCFC;
+}
+.dimensionalfieldweather {
+	background: #000000 url(https://play.pokeathlon.com/sprites/fangame-sprites/rejuvenation/fields/weather-dimensionalfield.png) no-repeat scroll left top;
+	color: #130202;
+}
+.rejuvenation .electricterrainweather {
+	background: #D1BF55 url(https://play.pokeathlon.com/sprites/fangame-sprites/rejuvenation/fields/weather-electricterrain.png) no-repeat scroll left top;
+	color: #F0DE71;
+}
+.factoryfieldweather {
+	background: #565662 url(https://play.pokeathlon.com/sprites/fangame-sprites/rejuvenation/fields/weather-factoryfield.png) no-repeat scroll left top;
+	color: #302D33;
+}
+.fairytalefieldweather {
+	background: #F8CDEC url(https://play.pokeathlon.com/sprites/fangame-sprites/rejuvenation/fields/weather-fairytalefield.png) no-repeat scroll left top;
+	color: #009329;
+}
+.flowergardenfieldweather {
+	background: #533F13 url(https://play.pokeathlon.com/sprites/fangame-sprites/rejuvenation/fields/weather-flowergardenfield.png) no-repeat scroll left top;
+	color: #34210B;
+}
+.flowergardenfieldweather.stage2 {
+	background-image: url(https://play.pokeathlon.com/sprites/fangame-sprites/rejuvenation/fields/weather-flowergardenfield2.png);
+}
+.flowergardenfieldweather.stage3 {
+	background-image: url(https://play.pokeathlon.com/sprites/fangame-sprites/rejuvenation/fields/weather-flowergardenfield3.png);
+}
+.flowergardenfieldweather.stage4 {
+	background-image: url(https://play.pokeathlon.com/sprites/fangame-sprites/rejuvenation/fields/weather-flowergardenfield4.png);
+}
+.flowergardenfieldweather.stage5 {
+	background-image: url(https://play.pokeathlon.com/sprites/fangame-sprites/rejuvenation/fields/weather-flowergardenfield5.png);
+}
+.forestfieldweather {
+	background: #5A8B56 url(https://play.pokeathlon.com/sprites/fangame-sprites/rejuvenation/fields/weather-forestfield.png) no-repeat scroll left top;
+	color: #A9D453;
+}
+.glitchfieldweather {
+	background: #FFFFFF url(https://play.pokeathlon.com/sprites/fangame-sprites/rejuvenation/fields/weather-glitchfield.png) no-repeat scroll left top;
+	color: #000000;
+}
+.rejuvenation .grassyterrainweather {
+	background: #3FB623 url(https://play.pokeathlon.com/sprites/fangame-sprites/rejuvenation/fields/weather-grassyterrain.png) no-repeat scroll left top;
+	color: #167320;
+}
+.hauntedfieldweather {
+	background: #211634 url(https://play.pokeathlon.com/sprites/fangame-sprites/rejuvenation/fields/weather-hauntedfield.png) no-repeat scroll left top;
+	color: #352247;
+}
+.inversefieldweather {
+	background: #161616 url(https://play.pokeathlon.com/sprites/fangame-sprites/rejuvenation/fields/weather-inversefield.png) no-repeat scroll left top;
+	color: #515151;
+}
+.mirrorarenafieldweather {
+	background: #6D8787 url(https://play.pokeathlon.com/sprites/fangame-sprites/rejuvenation/fields/weather-mirrorarenafield.png) no-repeat scroll left top;
+	color: #9DB8B8;
+}
+.rejuvenation .mistyterrainweather {
+	background: #A86EA5 url(https://play.pokeathlon.com/sprites/fangame-sprites/rejuvenation/fields/weather-mistyterrain.png) no-repeat scroll left top;
+	color: #D1AFEB;
+}
+.mountainfieldweather {
+	background: #675B4F url(https://play.pokeathlon.com/sprites/fangame-sprites/rejuvenation/fields/weather-mountainfield.png) no-repeat scroll left top;
+	color: #EFF2F2;
+}
+.newworldfieldweather {
+	background: #030000 url(https://play.pokeathlon.com/sprites/fangame-sprites/rejuvenation/fields/weather-newworldfield.png) no-repeat scroll left top;
+	color: #151201;
+}
+.rejuvenation .psychicterrainweather {
+	background: #A26DB6 url(https://play.pokeathlon.com/sprites/fangame-sprites/rejuvenation/fields/weather-psychicterrain.png) no-repeat scroll left top;
+	color: #84518B;
+}
+.rejuvenation .rainbowterrainweather,
+.rainbowfieldweather {
+	background: #51C83E url(https://play.pokeathlon.com/sprites/fangame-sprites/rejuvenation/fields/weather-rainbowfield.png) no-repeat scroll left top;
+	color: #2F8EAF;
+}
+.rockyfieldweather {
+	background: #803936 url(https://play.pokeathlon.com/sprites/fangame-sprites/rejuvenation/fields/weather-rockyfield.png) no-repeat scroll left top;
+	color: #4E141A;
+}
+.shortcircuitfieldweather {
+	background: #000000 url(https://play.pokeathlon.com/sprites/fangame-sprites/rejuvenation/fields/weather-shortcircuitfield.png) no-repeat scroll left top;
+	color: #0E0E16;
+}
+.snowymountainfieldweather {
+	background: #F8F8F8 url(https://play.pokeathlon.com/sprites/fangame-sprites/rejuvenation/fields/weather-snowymountainfield.png) no-repeat scroll left top;
+	color: #F8F4F8;
+}
+.starlightarenafieldweather {
+	background: #162C3A url(https://play.pokeathlon.com/sprites/fangame-sprites/rejuvenation/fields/weather-starlightarenafield.png) no-repeat scroll left top;
+	color: #306173;
+}
+.swampfieldweather {
+	background: #7E5D4C url(https://play.pokeathlon.com/sprites/fangame-sprites/rejuvenation/fields/weather-swampfield.png) no-repeat scroll left top;
+	color: #007A3D;
+}
+.volcanictopfieldweather {
+	background: #370006 url(https://play.pokeathlon.com/sprites/fangame-sprites/rejuvenation/fields/weather-volcanictopfield.png) no-repeat scroll left top;
+	color: #7C0902;
+}
+.wastelandfieldweather {
+	background: #4C3340 url(https://play.pokeathlon.com/sprites/fangame-sprites/rejuvenation/fields/weather-wastelandfield.png) no-repeat scroll left top;
+	color: #87436C;
+}
 .statbar span.ptr {
 	background: #7D7D7D;
 	color: #FFFFFF;

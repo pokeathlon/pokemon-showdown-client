@@ -584,6 +584,7 @@ export class BattleScene implements BattleSceneStub {
 		if (Dex.prefs('bwgfx') && gen > 5) gen = 5;
 		this.gen = gen;
 		this.activeCount = this.battle.nearSide?.active.length || 1;
+		this.$frame.toggleClass('rejuvenation', this.battle.dex.modid === 'gen9rejuvenation');
 
 		const rated = this.battle.rated;
 		let bg: string;
@@ -1067,6 +1068,8 @@ export class BattleScene implements BattleSceneStub {
 		}
 		if (battlefield && activeTerrain) terrain = activeTerrain;
 		this.$battlefield.attr('class', battlefield ? 'weather ' + battlefield + 'weather' : 'weather');
+		if (battlefield === 'flowergardenfield') this.$battlefield.addClass('stage' + (this.battle.fieldState.growth || 1));
+		if (battlefield === 'concertvenuefield') this.$battlefield.addClass('stage' + (Number(this.battle.fieldState.hype || 0) + 1));
 		this.$battlefield.css('opacity', terrain ? 0.5 : 1);
 		if (weather === 'desolateland' || weather === 'primordialsea' || weather === 'deltastream') {
 			isIntense = true;

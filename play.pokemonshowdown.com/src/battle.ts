@@ -3289,6 +3289,8 @@ export class Battle {
 			let minTimeLeft = 5;
 			let maxTimeLeft = 0;
 			const isBattlefield = effect.id.endsWith('field');
+			if (effect.id === 'flowergardenfield') delete this.fieldState.growth;
+			if (effect.id === 'concertvenuefield') delete this.fieldState.hype;
 			if (isBattlefield || effect.id.endsWith('terrain')) {
 				const suffix = isBattlefield ? 'field' : 'terrain';
 				this.pseudoWeather = this.pseudoWeather.filter(([name]) => !toID(name).endsWith(suffix));
@@ -3641,7 +3643,9 @@ export class Battle {
 			break;
 		}
 		case 'turn': {
+			const stageChanged = this.fieldState.growth !== kwArgs.growth || this.fieldState.hype !== kwArgs.hype;
 			this.fieldState = kwArgs;
+			if (stageChanged) this.scene.updateWeather();
 			this.setTurn(parseInt(args[1], 10));
 			this.log(args);
 			break;
