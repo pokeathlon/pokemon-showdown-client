@@ -3048,7 +3048,7 @@ export class BattleTooltips {
 			}
 		}
 		if (rejuv) {
-			if (move.id === 'feverpitch') value.setRange(40, 150);
+			if (move.id === 'feverpitch') value.setRange(40, 130);
 			if (move.id === 'rage' && ['Frozen Dimensional Field', 'Dimensional Field'].includes(field)) value.set(60);
 			if (this.battle.hasPseudoWeather('Deep Earth Field')) {
 				if (move.id === 'crushgrip') value.set(120, 'Deep Earth Field');
@@ -3059,7 +3059,8 @@ export class BattleTooltips {
 				if (hype === 0 || hype === 3) {
 					const maxHype = hype === 3;
 					let bp = 0;
-					if (['magnitude', 'feverpitch'].includes(move.id)) bp = maxHype ? 150 : 60;
+					if (move.id === 'magnitude') bp = maxHype ? 150 : 60;
+					if (move.id === 'feverpitch') bp = maxHype ? 130 : 40;
 					if (move.id === 'spitup') bp = maxHype ? 300 : 100;
 					if (['heatcrash', 'heavyslam'].includes(move.id)) bp = maxHype ? 120 : 40;
 					if (move.id === 'electroball') bp = maxHype ? 150 : 40;
@@ -3075,6 +3076,9 @@ export class BattleTooltips {
 					if (move.id === 'naturalgift' && value.value && heldItem.naturalGift) bp = maxHype ? 100 : 80;
 					if (bp) value.set(bp, 'Concert Venue Field');
 				}
+			}
+			if (move.id === 'feverpitch' && pokemon.getSpecies(serverPokemon).id === 'luvdisc' && value.tryItem('Luvdisc Crest')) {
+				value.setRange(1, 250, 'Luvdisc Crest, based on friendship');
 			}
 		}
 		// Base power based on times hit
