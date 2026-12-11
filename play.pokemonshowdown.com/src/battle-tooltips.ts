@@ -762,6 +762,7 @@ export class BattleTooltips {
 						break;
 					}
 				}
+				if (move.id === 'mirrorbeam') moveType = zMove.type;
 				move = new Move(zMove.id, zMove.name, {
 					...zMove,
 					category: move.category,
@@ -841,10 +842,12 @@ export class BattleTooltips {
 			let basePower = '';
 			let difference = false;
 			let basePowers = [];
+			const mirrorBeam = powerMove.id === 'mirrorbeam' && serverPokemon.mirrorBeamTypes;
 			for (const active of foeActive) {
 				if (!active) continue;
-				value = this.getMoveBasePower(powerMove, powerType, value, active);
-				basePower = `${value}`;
+				const targetType = mirrorBeam ? this.getMoveType(powerMove, value, false, active)[0] : powerType;
+				value = this.getMoveBasePower(powerMove, targetType, value, active);
+				basePower = mirrorBeam ? `${value} ${Dex.getTypeIcon(targetType)}` : `${value}`;
 				if (prevBasePower === null) prevBasePower = basePower;
 				if (prevBasePower !== basePower) difference = true;
 				basePowers.push(TL.label(TL`Base power vs. ${active.name}`, basePower));
@@ -957,7 +960,7 @@ export class BattleTooltips {
 
 		for (const possibleTarget of foeActive) {
 			if (!possibleTarget) continue;
-			const effectiveness = this.getMoveEffectiveness(pokemon, move, moveType, category, possibleTarget);
+			const effectiveness = this.getMoveEffectiveness(pokemon, move, moveType, category, possibleTarget, value);
 			const target = BattleLog.escapeHTML(this.getNickname(possibleTarget));
 			if (effectiveness === null) {
 				// do nothing
@@ -2109,7 +2112,7 @@ export class BattleTooltips {
 	 * Gets the proper current type for moves with a variable type.
 	 */
 	getMoveType(
-		move: Dex.Move, value: ModifiableValue, forMaxMove?: boolean | Dex.Move
+		move: Dex.Move, value: ModifiableValue, forMaxMove?: boolean | Dex.Move, target?: Pokemon
 	): [Dex.TypeName, Dex.CategoryName] {
 		const pokemon = value.pokemon;
 		const serverPokemon = value.serverPokemon;
@@ -2123,6 +2126,33 @@ export class BattleTooltips {
 		let pokemonTypes = pokemon.getTypeList(serverPokemon);
 		const rejuv = this.battle.dex.modid === 'gen9rejuvenation';
 		value.reset();
+		if (move.id === 'mirrorbeam' && !forMaxMove && serverPokemon.mirrorBeamTypes?.length) {
+			const types = serverPokemon.mirrorBeamTypes;
+			moveType = types[types.length - 1];
+			target ||= pokemon.side.foe.active.find(foe => foe && !foe.fainted) || undefined;
+			if (target) {
+				const item = this.battle.hasPseudoWeather('Magic Room') || target.volatiles['embargo'] || target.effectiveAbility() === 'Klutz' ? '' : target.item;
+				const ignoreImmunity = item === 'Ring Target' || (this.battle.hasPseudoWeather('Inverse Field') &&
+					!(item === 'Torterra Crest' && target.getSpecies().id === 'torterra'));
+				let best = 0;
+				for (const type of types) {
+					if (type === 'Ground' && !target.isGrounded(undefined, ignoreImmunity)) continue;
+					let factor = 1;
+					for (const targetType of target.getTypeList()) {
+						const matchup = this.battle.dex.types.get(targetType).damageTaken?.[type] || 0;
+						if (matchup === Dex.IMMUNE && (ignoreImmunity || type === 'Ground' ||
+							(type === 'Dragon' && this.battle.hasPseudoWeather('Glitch Field')) ||
+							(targetType === 'Ghost' && (target.volatiles['foresight'] || target.volatiles['odorsleuth'])) ||
+							(targetType === 'Dark' && target.volatiles['miracleeye']))) continue;
+						factor *= [1, 2, 0.5, 0][matchup];
+					}
+					if (factor > best) {
+						best = factor;
+						moveType = type;
+					}
+				}
+			}
+		}
 		if (move.id === 'revelationdance') {
 			moveType = pokemonTypes[0];
 			if (pokemonTypes[0] === '???' || pokemonTypes[0] === 'Bird' as any) {
@@ -2384,8 +2414,11 @@ export class BattleTooltips {
 		return factor;
 	}
 	getMoveEffectiveness(
-		source: Pokemon, move: Dex.Move, attackType: Dex.TypeName, category: Dex.CategoryName, target: Pokemon
+		source: Pokemon, move: Dex.Move, attackType: Dex.TypeName, category: Dex.CategoryName, target: Pokemon, value?: ModifiableValue
 	): number | null {
+		if (move.id === 'mirrorbeam' && value?.serverPokemon.mirrorBeamTypes && source.side.foe.active.length > 1) {
+			attackType = this.getMoveType(move, value, false, target)[0];
+		}
 		if (([
 			'adjacentAlly', 'adjacentAllyOrSelf', 'self', 'allySide', 'foeSide', 'all',
 		] satisfies Dex.MoveTarget[] as Dex.MoveTarget[]).includes(move.target)) {
@@ -2571,7 +2604,7 @@ export class BattleTooltips {
 			let tags = '';
 			for (const possibleTarget of foeActive) {
 				if (!possibleTarget) continue;
-				const effectiveness = this.getMoveEffectiveness(pokemon, move, moveType, category, possibleTarget);
+				const effectiveness = this.getMoveEffectiveness(pokemon, move, moveType, category, possibleTarget, forMaxMove ? undefined : value);
 
 				if (effectiveness === null) {
 					break;
@@ -2596,7 +2629,7 @@ export class BattleTooltips {
 		let tags = '\u00D7';
 		for (const possibleTarget of foeActive) {
 			if (!possibleTarget) continue;
-			const effectiveness = this.getMoveEffectiveness(pokemon, move, moveType, category, possibleTarget);
+			const effectiveness = this.getMoveEffectiveness(pokemon, move, moveType, category, possibleTarget, forMaxMove ? undefined : value);
 			if (effectiveness !== 0) {
 				tags = '';
 				break;
@@ -2848,14 +2881,8 @@ export class BattleTooltips {
 		if (move.id === 'terablast' && pokemon.terastallized === 'Stellar') {
 			value.set(100, 'Tera Stellar boost');
 		}
-		if (move.id === 'brine' && target && target.hp * 2 <= target.maxhp) {
-			value.modify(2, 'Brine + target below half HP');
-		}
 		if (move.id === 'eruption' || move.id === 'waterspout' || move.id === 'dragonenergy' || move.id === 'bloomsday') {
 			value.set(Math.floor(150 * pokemon.hp / pokemon.maxhp) || 1);
-		}
-		if (move.id === 'facade' && !['', 'slp', 'frz'].includes(pokemon.status)) {
-			value.modify(2, 'Facade + status');
 		}
 		if (move.id === 'flail' || move.id === 'reversal') {
 			let multiplier;
@@ -2922,11 +2949,6 @@ export class BattleTooltips {
 		if (move.id === 'magnitude') {
 			value.setRange(10, 150);
 		}
-		if (['venoshock', 'barbbarrage'].includes(move.id) && target) {
-			if (['psn', 'tox'].includes(target.status) || poisonField) {
-				value.modify(2, move.name + ' + Poison');
-			}
-		}
 		if (move.id === 'wakeupslap' && target) {
 			if (target.status === 'slp') {
 				value.modify(2, 'Wake-Up Slap + Sleep');
@@ -2956,12 +2978,6 @@ export class BattleTooltips {
 					break;
 				}
 			}
-		}
-		if (move.id === 'hydrosteam') {
-			value.weatherModify(1.5, 'Sunny Day');
-		}
-		if (move.id === 'psyblade' && this.battle.hasPseudoWeather('Electric Terrain') && heldItem.id !== 'fieldcleats') {
-			value.modify(1.5, 'Electric Terrain');
 		}
 		if (move.id === 'mistbarrage' && this.battle.hasPseudoWeather('Misty Terrain') && heldItem.id !== 'fieldcleats') {
 			value.modify(1.5, 'Misty Terrain');
@@ -2999,9 +3015,18 @@ export class BattleTooltips {
 		}
 		if (move.id === 'gyroball' && target) {
 			let { min: minSpe, max: maxSpe } = this.getSpeedRange(target);
-			let min = (Math.floor(25 * minSpe / modifiedStats.spe) || 1);
+			if (rejuv) {
+				const stage = target.boosts.spe || 0;
+				const boost = stage >= 0 ? (2 + stage) / 2 : 2 / (2 - stage);
+				let modifier = target.side.sideConditions['tailwind'] ? 2 : 1;
+				if (target.side.sideConditions['grasspledge']) modifier /= 4;
+				if (target.status === 'par' && target.effectiveAbility() !== 'Quick Feet') modifier /= 2;
+				minSpe = Math.max(1, Math.floor(Math.floor(minSpe * boost) * modifier));
+				maxSpe = Math.max(1, Math.floor(Math.floor(maxSpe * boost) * modifier));
+			}
+			let min = Math.floor(25 * minSpe / modifiedStats.spe) + (rejuv ? 1 : 0) || 1;
 			if (min > 150) min = 150;
-			let max = (Math.floor(25 * maxSpe / modifiedStats.spe) || 1);
+			let max = Math.floor(25 * maxSpe / modifiedStats.spe) + (rejuv ? 1 : 0) || 1;
 			if (max > 150) max = 150;
 			value.setRange(min, max);
 		}
@@ -3071,14 +3096,11 @@ export class BattleTooltips {
 					if (['crushgrip', 'dragonenergy', 'hardpress', 'wringout'].includes(move.id)) bp = maxHype ? 120 : 1;
 					if (['eruption', 'waterspout', 'bloomdoom'].includes(move.id)) bp = maxHype ? 150 : 1;
 					if (['pikapapow', 'veeveevolley', 'return', 'frustration'].includes(move.id)) bp = maxHype ? 102 : 1;
-					if (move.id === 'gyroball' && !maxHype) bp = 1;
+					if (move.id === 'gyroball') bp = maxHype ? 150 : 1;
 					if (move.id === 'fling' && value.value && heldItem.fling) bp = maxHype ? 130 : 10;
 					if (move.id === 'naturalgift' && value.value && heldItem.naturalGift) bp = maxHype ? 100 : 80;
 					if (bp) value.set(bp, 'Concert Venue Field');
 				}
-			}
-			if (move.id === 'feverpitch' && pokemon.getSpecies(serverPokemon).id === 'luvdisc' && value.tryItem('Luvdisc Crest')) {
-				value.setRange(1, 250, 'Luvdisc Crest, based on friendship');
 			}
 		}
 		// Base power based on times hit
@@ -3087,6 +3109,32 @@ export class BattleTooltips {
 				pokemon.timesAttacked > 0 ?
 					`Hit ${pokemon.timesAttacked} time${pokemon.timesAttacked > 1 ? 's' : ''}` :
 					undefined);
+		}
+		const luvdiscCrest = rejuv && heldItem.id === 'luvdisccrest' && pokemon.getSpecies(serverPokemon).id === 'luvdisc' &&
+			value.tryItem('Luvdisc Crest');
+		if (luvdiscCrest && (value.value || (move.basePowerCallback && !value.comment.length)) && !move.damage && !move.ohko) {
+			const multihit = Array.isArray(move.multihit);
+			const reason = multihit ? 'Luvdisc Crest, per hit, 5 hits' : 'Luvdisc Crest';
+			value.reset();
+			if (serverPokemon.happiness === undefined) {
+				value.setRange(1, multihit ? 50 : 250, reason + ', based on friendship');
+			} else {
+				const power = Math.min(serverPokemon.happiness, 250);
+				value.set(Math.max(1, multihit ? Math.floor(power / 5) : power), reason);
+			}
+		}
+		if (move.id === 'brine' && target && target.hp * 2 <= target.maxhp) {
+			value.modify(2, 'Brine + target below half HP');
+		}
+		if (move.id === 'facade' && !['', 'slp', 'frz'].includes(pokemon.status)) {
+			value.modify(2, 'Facade + status');
+		}
+		if (['venoshock', 'barbbarrage'].includes(move.id) && target && (['psn', 'tox'].includes(target.status) || poisonField)) {
+			value.modify(2, move.name + ' + Poison');
+		}
+		if (move.id === 'hydrosteam') value.weatherModify(1.5, 'Sunny Day');
+		if (move.id === 'psyblade' && this.battle.hasPseudoWeather('Electric Terrain') && heldItem.id !== 'fieldcleats') {
+			value.modify(1.5, 'Electric Terrain');
 		}
 		if (!value.value) return value;
 
@@ -3332,7 +3380,7 @@ export class BattleTooltips {
 		if (move.id === 'mistyexplosion' && this.battle.hasPseudoWeather('Misty Terrain') && heldItem.id !== 'fieldcleats') {
 			value.modify(1.5, 'Misty Explosion + Misty Terrain boost');
 		}
-		if (move.id === 'risingvoltage' && this.battle.hasPseudoWeather('Electric Terrain') && target?.isGrounded()) {
+		if (move.id === 'risingvoltage' && !luvdiscCrest && this.battle.hasPseudoWeather('Electric Terrain') && target?.isGrounded()) {
 			value.modify(this.battle.dex.modid === 'gen9soulstones' ? 1.6 : 2, 'Rising Voltage + Electric Terrain boost');
 		}
 

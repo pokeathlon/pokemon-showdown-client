@@ -534,12 +534,13 @@ export class Pokemon implements PokemonDetails, PokemonHealth {
 		const addedType = (this.volatiles.typeadd ? this.volatiles.typeadd[1] : '');
 		return [types, addedType];
 	}
-	isGrounded(serverPokemon?: ServerPokemon) {
+	isGrounded(serverPokemon?: ServerPokemon, negateImmunity = false) {
 		const battle = this.side.battle;
 		const ability = toID(this.effectiveAbility(serverPokemon));
 		const deepEarthLift = battle.hasPseudoWeather('Deep Earth Field') &&
 			['contrary', 'magnetpull', 'oblivious', 'unaware'].includes(ability);
-		if (battle.hasPseudoWeather('Gravity') && !deepEarthLift) {
+		const gravityControl = ability === 'gravitycontrol' && battle.dex.modid === 'gen9rejuvenation';
+		if (battle.hasPseudoWeather('Gravity') && !deepEarthLift && !gravityControl) {
 			return true;
 		} else if (this.volatiles['ingrain'] && battle.gen >= 4) {
 			return true;
@@ -555,7 +556,7 @@ export class Pokemon implements PokemonDetails, PokemonHealth {
 		if (item === 'ironball') {
 			return true;
 		}
-		if (['levitate', 'solaridol', 'lunaridol'].includes(ability) ||
+		if (gravityControl || ['levitate', 'solaridol', 'lunaridol'].includes(ability) ||
 			(ability === 'eelevate' && battle.dex.modid !== 'gen9rejuvenation')) {
 			return false;
 		}
@@ -568,7 +569,7 @@ export class Pokemon implements PokemonDetails, PokemonHealth {
 		if (item === 'probopasscrest' && this.getSpecies(serverPokemon).id === 'probopass') {
 			return false;
 		}
-		return !this.getTypeList(serverPokemon).includes('Flying');
+		return negateImmunity || !this.getTypeList(serverPokemon).includes('Flying');
 	}
 	effectiveAbility(serverPokemon?: ServerPokemon) {
 		const ability = this.side.battle.dex.abilities.get(
@@ -1073,6 +1074,8 @@ export interface PokemonHealth {
 }
 export interface ServerPokemon extends PokemonDetails, PokemonHealth {
 	chessPiece?: string;
+	mirrorBeamTypes?: Dex.TypeName[];
+	happiness?: number;
 	ident: string;
 	details: string;
 	condition: string;
