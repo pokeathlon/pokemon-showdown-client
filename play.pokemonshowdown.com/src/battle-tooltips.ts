@@ -534,8 +534,13 @@ export class BattleTooltips {
 			return BattleTextParser.ui(BattleTooltips.zMoveEffects[move.zMove!.effect!]);
 		}
 		let boostText = '';
-		if (move.zMove!.boost) {
-			boostText = Object.entries(move.zMove!.boost).map(([stat, boost]) =>
+		let boosts = move.zMove!.boost;
+		if (move.id === 'conversion' && this.battle.dex.modid === 'gen9rejuvenation' &&
+			(this.battle.hasPseudoWeather('Back Alley Field') || this.battle.hasPseudoWeather('City Field'))) {
+			boosts = { atk: 2, def: 2, spa: 2, spd: 2, spe: 2 };
+		}
+		if (boosts) {
+			boostText = Object.entries(boosts).map(([stat, boost]) =>
 				`${TL.stat[stat] || stat} +${boost}`
 			).join(', ');
 		}
