@@ -521,6 +521,7 @@ export const Dex = new class implements ModdedDex {
 		get(name: string): BattleFormat {
 			const id = toID(name);
 			this.cache[id] ||= new BattleFormat(name, window.BattleFormats?.[id]);
+			if (window.BattleTeambuilderTable?.gen9rejuvenation?.formats?.includes(id)) this.cache[id].mod = 'gen9rejuvenation' as ID;
 			return this.cache[id];
 		},
 		load(data: { [id: string]: FormatData }): { [id: string]: BattleFormat } {
@@ -1061,8 +1062,11 @@ export const Dex = new class implements ModdedDex {
 			spriteData.cryurl += '.mp3';
 		}
 
+		const rejuvSprites = options.shiny && pokemon_info?.side.battle.dex.modid === 'gen9rejuvenation' ?
+			window.BattleTeambuilderTable.gen9rejuvenation?.shinySprites?.[facing] : null;
+		const rejuvSprite = rejuvSprites?.[species.id] || rejuvSprites?.[toID(species.spriteid)];
 		let animatedSprite = false;
-		if (!Dex.prefs('noanim') && !Dex.prefs('nogif') && spriteData.gen >= 5) {
+		if (!rejuvSprite && !Dex.prefs('noanim') && !Dex.prefs('nogif') && spriteData.gen >= 5) {
 			const animationArray: [AnyObject, string][] = [];
 			if (baseDir === '' && window.BattlePokemonSprites) {
 				animationArray.push([BattlePokemonSprites[speciesid], '']);
@@ -1084,7 +1088,10 @@ export const Dex = new class implements ModdedDex {
 				break;
 			}
 		}
-		if (!animatedSprite) {
+		if (rejuvSprite) {
+			spriteData.gen = 5;
+			spriteData.url += `fangame-sprites/rejuvenation/${facing}-shiny/${rejuvSprite}.png`;
+		} else if (!animatedSprite) {
 			// There is no entry or enough data in pokedex-mini.js
 			// Handle these in case-by-case basis; either using BW sprites or matching the played gen.
 			dir = (baseDir || 'gen5') + dir;
@@ -1252,6 +1259,16 @@ export const Dex = new class implements ModdedDex {
 				x: 10,
 				y: 5,
 			};
+		}
+		if (pokemon.shiny && dex.modid === 'gen9rejuvenation') {
+			const sprites = window.BattleTeambuilderTable.gen9rejuvenation?.shinySprites?.front;
+			const shinySprite = sprites?.[species.id] || sprites?.[toID(species.spriteid)];
+			if (shinySprite) {
+				return {
+					spriteDir: 'sprites/fangame-sprites/rejuvenation/front', spriteid: shinySprite,
+					shiny: true, pixelated: true, x: 10, y: 5,
+				};
+			}
 		}
 		const spriteData: TeambuilderSpriteData = {
 			spriteid,

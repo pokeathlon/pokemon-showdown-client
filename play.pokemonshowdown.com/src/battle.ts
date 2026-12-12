@@ -3664,6 +3664,7 @@ export class Battle {
 				this.isBlitz = true;
 			}
 			if (window.Formats && toID(this.tier) in window.Formats) this.dex = Dex.mod(window.Formats[toID(this.tier)].mod);
+			else if (this.format.mod === 'gen9rejuvenation') this.dex = Dex.mod(this.format.mod);
 			this.scene.updateGen();
 			this.log(args);
 			break;
