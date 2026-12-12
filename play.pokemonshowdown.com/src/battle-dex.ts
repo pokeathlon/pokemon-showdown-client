@@ -983,18 +983,9 @@ export const Dex = new class implements ModdedDex {
 			return spriteData;
 		}
 
-		const rejuvDir = facing + (options.shiny ? '-shiny' : '');
-		const rejuvSprites = pokemon_info?.side.battle.dex.modid === 'gen9rejuvenation' ?
-			window.BattleTeambuilderTable.gen9rejuvenation?.sprites : null;
-		const rejuvSprite = rejuvSprites?.[rejuvDir]?.[species.id] || rejuvSprites?.[rejuvDir]?.[toID(species.spriteid)];
-
 		for (let fangame of ["Infinite Fusion", "Pokeathlon", "Insurgence", "Uranium", "Infinity", "Mariomon", "Soulstones", "Rejuvenation"]) {
 			if (species.eggGroups.includes(fangame)) {
-				if (fangame === 'Rejuvenation' && !spriteData.isFrontSprite && rejuvSprites && !rejuvSprite &&
-					rejuvSprites['front' + (options.shiny ? '-shiny' : '')]?.[species.id]) {
-					spriteData.url += 'fangame-sprites/rejuvenation/front' + (options.shiny ? '-shiny' : '') + '/' + species.id + '.png';
-					spriteData.flip = true;
-				} else if (species.eggGroups.includes("Digimon")) spriteData.url = Dex.resourcePrefix + 'sprites/fangame-sprites/infinity/digimon/' + (spriteData.isFrontSprite ? 'front' : 'back') + (spriteData.shiny ? '-shiny' : '') + '/' + species.id + '.png';
+				if (species.eggGroups.includes("Digimon")) spriteData.url = Dex.resourcePrefix + 'sprites/fangame-sprites/infinity/digimon/' + (spriteData.isFrontSprite ? 'front' : 'back') + (spriteData.shiny ? '-shiny' : '') + '/' + species.id + '.png';
 				else if (species.eggGroups.includes("Mariomon") && (Dex.afdMode || options.afd)) {
 					spriteData.url = Dex.resourcePrefix + 'sprites/fangame-sprites/mariomon/afd-front' + (spriteData.shiny ? '-shiny' : '') + '/' + species.id + '.gif';
 					if (!spriteData.isFrontSprite) spriteData.flip = true;
@@ -1071,6 +1062,10 @@ export const Dex = new class implements ModdedDex {
 			spriteData.cryurl += '.mp3';
 		}
 
+		const rejuvDir = facing + (options.shiny ? '-shiny' : '');
+		const rejuvSprites = pokemon_info?.side.battle.dex.modid === 'gen9rejuvenation' ?
+			window.BattleTeambuilderTable.gen9rejuvenation?.sprites?.[rejuvDir] : null;
+		const rejuvSprite = rejuvSprites?.[species.id] || rejuvSprites?.[toID(species.spriteid)];
 		let animatedSprite = false;
 		if (!rejuvSprite && !Dex.prefs('noanim') && !Dex.prefs('nogif') && spriteData.gen >= 5) {
 			const animationArray: [AnyObject, string][] = [];
@@ -1360,7 +1355,7 @@ export const Dex = new class implements ModdedDex {
 		if (num === -4) return 'background:transparent url(' + Dex.resourcePrefix + 'sprites/fangame-sprites/infinity/items/' + item.id + '.png) center/24px';
 		if (num === -5) return 'background:transparent url(' + Dex.resourcePrefix + 'sprites/fangame-sprites/mariomon/items/' + item.id + '.png) center/24px';
 		if (num === -6) return 'background:transparent url(' + Dex.resourcePrefix + 'sprites/fangame-sprites/soulstones/items/' + item.id + '.png) center/24px';
-		if (num === -7) return 'background:transparent url(https://play.pokeathlon.com/sprites/fangame-sprites/rejuvenation/items/' + item.id + '.png) center/24px';
+		if (num === -7) return 'background:transparent url(' + Dex.resourcePrefix + 'sprites/fangame-sprites/rejuvenation/items/' + item.id + '.png) center/24px';
 
 		let top = Math.floor(num / 16) * 24;
 		let left = (num % 16) * 24;
