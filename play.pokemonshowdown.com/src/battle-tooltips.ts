@@ -2440,8 +2440,9 @@ export class BattleTooltips {
 		}
 		const hardcoreMode = this.battle.hardcoreMode;
 		const inverse = this.battle.rules['Inverse Mod'];
+		const field = this.battle.pseudoWeather.find(([name]) => name.endsWith(' Field'))?.[0];
 		const targetTypes = target.getTypeList();
-		const sourceAbility = source.effectiveAbility();
+		const sourceAbility = source.effectiveAbility(value?.serverPokemon);
 		// Mold Breaker doesn't ignore _everything_, but it sure ignores everything that affects effectiveness
 		const targetAbility = hardcoreMode || [
 			'Mold Breaker', 'Teravolt', 'Turboblaze',
@@ -2471,7 +2472,7 @@ export class BattleTooltips {
 		// Gen 3 type-immunity abilities don't affect status moves
 		if (category === 'Status' && dex.gen <= 3) otherFactor = 1;
 
-		if (!hardcoreMode && source !== target && this.battle.hasPseudoWeather('Glitch Field') && target.getSpecies().baseSpecies === 'Genesect' &&
+		if (!hardcoreMode && source !== target && field === 'Glitch Field' && target.getSpecies().baseSpecies === 'Genesect' &&
 			!this.battle.hasPseudoWeather('Magic Room') && !target.volatiles['embargo'] && target.effectiveAbility() !== 'Klutz') {
 			const drive = target.item || (!target.volatiles['transform'] && !target.prevItem && target.getSpecies().requiredItems[0]);
 			if (drive && dex.items.get(drive).onDrive === attackType) return 0;
@@ -2493,7 +2494,8 @@ export class BattleTooltips {
 					return 0;
 				}
 			}
-			if (category === 'Status' && sourceAbility === 'Prankster' && tType.damageTaken?.['prankster'] === Dex.IMMUNE) {
+			if (category === 'Status' && sourceAbility === 'Prankster' && tType.damageTaken?.['prankster'] === Dex.IMMUNE &&
+				field !== 'Bewitched Woods Field' && field !== 'Glitch Field') {
 				return 0;
 			}
 			if (move.flags['powder'] && tType.damageTaken?.['powder'] === Dex.IMMUNE) otherFactor = 0;
@@ -2502,7 +2504,27 @@ export class BattleTooltips {
 			if (move.flags['bullet'] && targetAbility === 'Bulletproof') otherFactor = 0;
 
 			// regular type effectiveness
-			if (tType.damageTaken?.[attackType] === Dex.IMMUNE) {
+			let matchup = tType.damageTaken?.[attackType];
+			if (field === 'Bewitched Woods Field') {
+				if (attackType === 'Fairy' && targetType === 'Steel') matchup = Dex.WEAK;
+				if (attackType === 'Fairy' && targetType === 'Dark') matchup = Dex.REGULAR;
+				if (attackType === 'Dark' && targetType === 'Fairy') matchup = Dex.REGULAR;
+				if (attackType === 'Poison' && targetType === 'Grass') matchup = Dex.REGULAR;
+				if (targetAbility === 'Pastel Veil' && targetType === 'Fairy' && matchup === Dex.WEAK) matchup = Dex.REGULAR;
+			} else if (field === 'Glitch Field') {
+				if (attackType === 'Ghost' && targetType === 'Psychic') return 0;
+				if (attackType === 'Dragon') matchup = Dex.REGULAR;
+				if (attackType === 'Bug' && targetType === 'Poison') matchup = Dex.WEAK;
+				if (attackType === 'Poison' && targetType === 'Bug') matchup = Dex.WEAK;
+				if (attackType === 'Ice' && targetType === 'Fire') matchup = Dex.REGULAR;
+				if (['Ghost', 'Dark'].includes(attackType) && targetType === 'Steel') matchup = Dex.RESIST;
+			} else if (field === 'Crystal Cavern Field' && this.battle.fieldState.crystalType &&
+				(attackType === 'Rock' || ['judgment', 'multiattack', 'prismaticlaser', 'rockclimb', 'strength'].includes(move.id))) {
+				const crystal = tType.damageTaken?.[this.battle.fieldState.crystalType];
+				if (crystal === Dex.WEAK) factor *= 2;
+				if (crystal === Dex.RESIST) factor *= 0.5;
+			}
+			if (matchup === Dex.IMMUNE) {
 				if (target.item === 'Ring Target') continue;
 				if (targetType === 'Ghost' && (sourceAbility === "Scrappy" || sourceAbility === "Mind's Eye")) continue;
 				if (targetType === 'Ghost' && (target.volatiles['foresight'] || target.volatiles['odorsleuth'])) continue;
@@ -2524,7 +2546,7 @@ export class BattleTooltips {
 			} else if (move.id === 'freezedry' && targetType === 'Water') {
 				factor *= 2;
 			} else {
-				factor *= [1, 2, 0.5, 0][tType.damageTaken?.[attackType] || 0] ?? 1;
+				factor *= [1, 2, 0.5, 0][matchup || 0] ?? 1;
 			}
 			if (move.id === 'sheercold' && targetType === 'Ice') otherFactor = 0;
 		}
