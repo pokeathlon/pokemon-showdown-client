@@ -1881,6 +1881,10 @@ export class BattleTooltips {
 				stats.def = Math.floor(stats.def * 1.3)
 				stats.spd = Math.floor(stats.spd * 1.3)
 			}
+			if (this.battle.hasPseudoWeather('Dimensional Field') && this.pokemonHasType(pokemon, 'Ghost')) {
+				stats.def = Math.floor(stats.def * 1.5);
+				stats.spd = Math.floor(stats.spd * 1.5);
+			}
 			if (this.battle.hasPseudoWeather('Frozen Dimensional Field') && (this.pokemonHasType(pokemon, 'Ice') || this.pokemonHasType(pokemon, 'Ghost'))) {
 				stats.def = Math.floor(stats.def * 1.2)
 				stats.spd = Math.floor(stats.spd * 1.2)
@@ -2466,6 +2470,12 @@ export class BattleTooltips {
 		let otherFactor = BattleTooltips.getTypeAbilityWeakness(attackType, toID(targetAbility), dex, true);
 		// Gen 3 type-immunity abilities don't affect status moves
 		if (category === 'Status' && dex.gen <= 3) otherFactor = 1;
+
+		if (!hardcoreMode && source !== target && this.battle.hasPseudoWeather('Glitch Field') && target.getSpecies().baseSpecies === 'Genesect' &&
+			!this.battle.hasPseudoWeather('Magic Room') && !target.volatiles['embargo'] && target.effectiveAbility() !== 'Klutz') {
+			const drive = target.item || (!target.volatiles['transform'] && !target.prevItem && target.getSpecies().requiredItems[0]);
+			if (drive && dex.items.get(drive).onDrive === attackType) return 0;
+		}
 
 		let factor = 1;
 		if (!otherFactor && (targetAbility === "Levitate" || targetAbility === "Eelevate")) {
@@ -3210,7 +3220,7 @@ export class BattleTooltips {
 			'judgment', 'multiattack', 'naturalgift', 'revelationdance', 'struggle', 'technoblast', 'terrainpulse', 'weatherball',
 		];
 		const fieldGalvanize = terrain === 'Electric Terrain' || ['Factory Field', 'Short-Circuit Field'].includes(field);
-		if (fieldGalvanize) value.abilityModify(1.5, 'Galvanize');
+		if (fieldGalvanize && field !== 'Factory Field') value.abilityModify(1.5, 'Galvanize');
 		const allowTypeOverride = !noTypeOverride.includes(move.id) && (move.id !== 'terablast' || !pokemon.terastallized);
 		if (
 			move.category !== 'Status' && allowTypeOverride && !move.isZ && !move.isMax &&
@@ -3220,7 +3230,8 @@ export class BattleTooltips {
 				const boost = this.battle.gen > 6 ? 1.2 : 1.3;
 				value.abilityModify(['Sky Field', 'Mountain Field', 'Snowy Mountain Field'].includes(field) ? 1.5 : boost, 'Aerilate');
 				value.abilityModify(1.2, "Dragonize");
-				if (!fieldGalvanize) value.abilityModify(1.2, 'Galvanize');
+				if (field === 'Factory Field') value.abilityModify(1.5, 'Galvanize');
+				else if (!fieldGalvanize) value.abilityModify(1.2, 'Galvanize');
 				if (field !== 'Glitch Field') value.abilityModify(terrain === 'Misty Terrain' ? 1.5 : boost, 'Pixilate');
 				const iceField = ['Icy Field', 'Frozen Dimensional Field', 'Snowy Mountain Field'].includes(field);
 				value.abilityModify(iceField ? 1.5 : boost, 'Refrigerate');
@@ -3879,22 +3890,19 @@ export class BattleTooltips {
 				}
 			}
 			if (this.battle.hasPseudoWeather('Dimensional Field')) {
-				if (['Dark','Shadow'].includes(moveType)) {
+				if (['Dark', 'Ghost', 'Shadow'].includes(moveType)) {
 					value.modify(1.5)
-				}
-				if (moveType === 'Ghost') {
-					value.modify(1.2)
 				}
 				if (moveType === 'Fairy') {
 					value.modify(0.5)
 				}
-				if (['dynamaxcannon', 'eternabeam', 'hyperspacefury', 'hyperspacehole', 'roaroftime', 'shadowforce', 'spacialrend', 'fierywrath', 'freezingglare', 'lashout', 'outrage', 'ragingfury', 'stompingtantrum', 'thrash'].includes(move.id)) {
+				if (['dynamaxcannon', 'eternabeam', 'hyperspacefury', 'hyperspacehole', 'roaroftime', 'shadowforce', 'spacialrend', 'bitterblade', 'bittermalice', 'fierywrath', 'freezingglare', 'lashout', 'outrage', 'ragingfury', 'stompingtantrum', 'thrash', 'thunderouskick'].includes(move.id)) {
 					value.modify(1.5)
 				}
 				if (['darkpulse', 'nightdaze'].includes(move.id)) {
 					value.modify(1.2);
 				};
-				if (['freezeshock', 'glaciate', 'iceburn', 'seedflare'].includes(move.id) ||
+				if (['freezeshock', 'glaciate', 'iceburn', 'precipiceblades', 'seedflare'].includes(move.id) ||
 					((Number(this.battle.fieldState.transformation) || 0) === 1 && ['blizzard', 'coldtruth', 'sheercold'].includes(move.id))) {
 					value.modify(1.3)
 				}
@@ -3983,11 +3991,14 @@ export class BattleTooltips {
 				}
 			}
 			if (this.battle.hasPseudoWeather('Factory Field')) {
-				if (move.id === 'spinout') value.modify(1.5, field);
+				if (['aurawheel', 'bulldoze', 'discharge', 'earthquake', 'explosion', 'fissure', 'gigavolthavoc', 'lightthatburnsthesky', 'magnitude', 'overdrive', 'selfdestruct', 'tectonicrage'].includes(move.id)) {
+					value.modify(1.3, field);
+				}
+				if (move.id === 'superumdmove') value.setRange(value.value, value.value * 1.3, 'Physical Super U.M.D. Move');
 				if (['doubleironbash', 'flashcannon', 'geargrind', 'gyroball', 'magnetbomb'].includes(move.id)) {
 					value.modify(2);
 				};
-				if (['steamroller', 'superumdmove', 'technoblast'].includes(move.id)) {
+				if (['spinout', 'steamroller', 'superumdmove', 'technoblast'].includes(move.id)) {
 					value.modify(1.5);
 				};
 				if (moveType === 'Electric') {

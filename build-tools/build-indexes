@@ -1455,15 +1455,16 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 		const modData = modDex.data;
 		const parentDex = Dex.forGen(modDex.gen);
 		if (mod === 'gen9rejuvenation') {
-			const shinySprites = {front: {}, back: {}};
-			for (const facing of ['front', 'back']) {
-				for (const file of fs.readdirSync(`play.pokemonshowdown.com/sprites/fangame-sprites/rejuvenation/${facing}-shiny`)) {
+			const sprites = {};
+			for (const facing of ['front', 'back', 'front-shiny', 'back-shiny']) {
+				sprites[facing] = {};
+				for (const file of fs.readdirSync(`play.pokemonshowdown.com/sprites/fangame-sprites/rejuvenation/${facing}`)) {
 					if (!file.endsWith('.png')) continue;
 					const sprite = file.slice(0, -4);
-					shinySprites[facing][modDex.species.get(sprite).id] = sprite;
+					sprites[facing][modDex.species.get(sprite).id] = sprite;
 				}
 			}
-			BattleTeambuilderTable[mod].shinySprites = shinySprites;
+			BattleTeambuilderTable[mod].sprites = sprites;
 			BattleTeambuilderTable[mod].formats = Dex.formats.all().filter(format => format.mod === mod).map(format => format.id);
 		}
 

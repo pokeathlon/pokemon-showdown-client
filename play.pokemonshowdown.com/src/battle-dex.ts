@@ -983,9 +983,18 @@ export const Dex = new class implements ModdedDex {
 			return spriteData;
 		}
 
+		const rejuvDir = facing + (options.shiny ? '-shiny' : '');
+		const rejuvSprites = pokemon_info?.side.battle.dex.modid === 'gen9rejuvenation' ?
+			window.BattleTeambuilderTable.gen9rejuvenation?.sprites : null;
+		const rejuvSprite = rejuvSprites?.[rejuvDir]?.[species.id] || rejuvSprites?.[rejuvDir]?.[toID(species.spriteid)];
+
 		for (let fangame of ["Infinite Fusion", "Pokeathlon", "Insurgence", "Uranium", "Infinity", "Mariomon", "Soulstones", "Rejuvenation"]) {
 			if (species.eggGroups.includes(fangame)) {
-				if (species.eggGroups.includes("Digimon")) spriteData.url = Dex.resourcePrefix + 'sprites/fangame-sprites/infinity/digimon/' + (spriteData.isFrontSprite ? 'front' : 'back') + (spriteData.shiny ? '-shiny' : '') + '/' + species.id + '.png';
+				if (fangame === 'Rejuvenation' && !spriteData.isFrontSprite && rejuvSprites && !rejuvSprite &&
+					rejuvSprites['front' + (options.shiny ? '-shiny' : '')]?.[species.id]) {
+					spriteData.url += 'fangame-sprites/rejuvenation/front' + (options.shiny ? '-shiny' : '') + '/' + species.id + '.png';
+					spriteData.flip = true;
+				} else if (species.eggGroups.includes("Digimon")) spriteData.url = Dex.resourcePrefix + 'sprites/fangame-sprites/infinity/digimon/' + (spriteData.isFrontSprite ? 'front' : 'back') + (spriteData.shiny ? '-shiny' : '') + '/' + species.id + '.png';
 				else if (species.eggGroups.includes("Mariomon") && (Dex.afdMode || options.afd)) {
 					spriteData.url = Dex.resourcePrefix + 'sprites/fangame-sprites/mariomon/afd-front' + (spriteData.shiny ? '-shiny' : '') + '/' + species.id + '.gif';
 					if (!spriteData.isFrontSprite) spriteData.flip = true;
@@ -1062,9 +1071,6 @@ export const Dex = new class implements ModdedDex {
 			spriteData.cryurl += '.mp3';
 		}
 
-		const rejuvSprites = options.shiny && pokemon_info?.side.battle.dex.modid === 'gen9rejuvenation' ?
-			window.BattleTeambuilderTable.gen9rejuvenation?.shinySprites?.[facing] : null;
-		const rejuvSprite = rejuvSprites?.[species.id] || rejuvSprites?.[toID(species.spriteid)];
 		let animatedSprite = false;
 		if (!rejuvSprite && !Dex.prefs('noanim') && !Dex.prefs('nogif') && spriteData.gen >= 5) {
 			const animationArray: [AnyObject, string][] = [];
@@ -1090,7 +1096,7 @@ export const Dex = new class implements ModdedDex {
 		}
 		if (rejuvSprite) {
 			spriteData.gen = 5;
-			spriteData.url += `fangame-sprites/rejuvenation/${facing}-shiny/${rejuvSprite}.png`;
+			spriteData.url += `fangame-sprites/rejuvenation/${rejuvDir}/${rejuvSprite}.png`;
 		} else if (!animatedSprite) {
 			// There is no entry or enough data in pokedex-mini.js
 			// Handle these in case-by-case basis; either using BW sprites or matching the played gen.
@@ -1260,13 +1266,13 @@ export const Dex = new class implements ModdedDex {
 				y: 5,
 			};
 		}
-		if (pokemon.shiny && dex.modid === 'gen9rejuvenation') {
-			const sprites = window.BattleTeambuilderTable.gen9rejuvenation?.shinySprites?.front;
-			const shinySprite = sprites?.[species.id] || sprites?.[toID(species.spriteid)];
-			if (shinySprite) {
+		if (dex.modid === 'gen9rejuvenation') {
+			const sprites = window.BattleTeambuilderTable.gen9rejuvenation?.sprites?.[pokemon.shiny ? 'front-shiny' : 'front'];
+			const rejuvSprite = sprites?.[species.id] || sprites?.[toID(species.spriteid)];
+			if (rejuvSprite) {
 				return {
-					spriteDir: 'sprites/fangame-sprites/rejuvenation/front', spriteid: shinySprite,
-					shiny: true, pixelated: true, x: 10, y: 5,
+					spriteDir: 'sprites/fangame-sprites/rejuvenation/front', spriteid: rejuvSprite,
+					shiny: !!pokemon.shiny, pixelated: true, x: 10, y: 5,
 				};
 			}
 		}
