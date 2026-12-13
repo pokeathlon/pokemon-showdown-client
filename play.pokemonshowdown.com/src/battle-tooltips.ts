@@ -2385,13 +2385,22 @@ export class BattleTooltips {
 			}
 		}
 		if (value.rejuvTerrains) {
+			if (move.id === 'hiddenpower') {
+				moveType = this.battle.dex.moves.get(serverPokemon.moves.find(id => id.startsWith('hiddenpower')) || move.id).type;
+			}
 			if (!forMaxMove && move.id === 'rage' && (this.battle.hasPseudoWeather('Dimensional Field') || this.battle.hasPseudoWeather('Frozen Dimensional Field'))) {
 				moveType = 'Dark';
+			} else if (!forMaxMove && this.battle.hasPseudoWeather('Murkwater Surface Field') &&
+				['mudbarrage', 'mudbomb', 'mudshot', 'mudslap', 'thousandwaves'].includes(move.id)) {
+				moveType = 'Water';
 			} else if (!forMaxMove && ['rockclimb', 'strength'].includes(move.id) && this.battle.hasPseudoWeather('Dragons Den Field')) {
 				moveType = 'Rock';
 			} else if (!forMaxMove && ['cut', 'sacredsword', 'secretsword', 'slash'].includes(move.id) &&
 				this.battle.hasPseudoWeather('Fairy Tale Field')) {
 				moveType = 'Steel';
+			} else if (!forMaxMove && move.id === 'topsyturvy' && this.battle.hasPseudoWeather('Deep Earth Field')) {
+				moveType = 'Ground';
+				category = 'Physical';
 			} else if (this.battle.hasPseudoWeather('Glitch Field')) {
 				if (moveType === 'Fairy') moveType = '???';
 				if (category !== 'Status') category = Dex.getGen3Category(moveType);
@@ -2905,6 +2914,21 @@ export class BattleTooltips {
 		const modifiedStats = this.calculateModifiedStats(pokemon, serverPokemon);
 
 		value.reset(move.basePower);
+		if (field || terrain) {
+			if (move.id.startsWith('hiddenpower')) move = {...move, id: toID('hiddenpower')};
+			if (move.id.startsWith('return') || move.id.startsWith('frustration')) {
+				const id = move.id.startsWith('return') ? 'return' : 'frustration';
+				value.set(this.battle.dex.moves.get(serverPokemon.moves.find(m => m.startsWith(id)) || move.id).basePower);
+				move = {...move, id: toID(id)};
+			}
+			if (move.id === 'beatup' && ['Back Alley Field', 'City Field', 'Colosseum Field'].includes(field)) {
+				const powers = (this.battle.myPokemon || [serverPokemon]).filter(ally => ally === serverPokemon || (!ally.fainted && !ally.status))
+					.map(ally => 5 + Math.floor(this.battle.dex.species.get(ally.speciesForme).baseStats.atk / 10));
+				if (powers.length) value.setRange(Math.min(...powers), powers.length > 1 ? Math.max(...powers) : 0, 'per hit');
+			}
+			if (field === 'Colosseum Field' && move.id === 'payback') value.setRange(move.basePower, move.basePower * 2, 'Doubles if the target has moved');
+			if (move.id === 'gravapple' && this.battle.hasPseudoWeather('Gravity')) value.modify(1.5, 'Gravity');
+		}
 
 		if (move.id === 'acrobatics') {
 			if (!serverPokemon.item || field === 'Big Top Arena Field') {
@@ -3076,29 +3100,35 @@ export class BattleTooltips {
 		// Moves which have base power changed due to items
 		if (serverPokemon.item) {
 			if (move.id === 'fling' && heldItem.fling) {
-				value.itemModify(heldItem.fling.basePower);
+				if (!field) value.itemModify(heldItem.fling.basePower);
+				else if (value.tryItem(heldItem.name)) value.set(heldItem.fling.basePower, heldItem.name);
 			}
 			if (move.id === 'naturalgift' && heldItem.naturalGift) {
-				value.itemModify(heldItem.naturalGift.basePower);
+				if (!field) value.itemModify(heldItem.naturalGift.basePower);
+				else if (value.tryItem(heldItem.name)) value.set(heldItem.naturalGift.basePower, heldItem.name);
 			}
 			if (move.id === 'deserttempest' && heldItem.id === 'smoothrock') {
 				value.itemModify(1.2, 'Smooth Rock');
 			}
 		}
 		// Moves which have base power changed according to weight
-		if (['lowkick', 'grassknot', 'heavyslam', 'heatcrash'].includes(move.id) && this.battle.gen > 2) {
-			let isGKLK = ['lowkick', 'grassknot'].includes(move.id);
+		if ((['lowkick', 'grassknot', 'heavyslam', 'heatcrash'].includes(move.id) || (field === 'Deep Earth Field' && move.id === 'topsyturvy')) && this.battle.gen > 2) {
+			let isGKLK = ['lowkick', 'grassknot', 'topsyturvy'].includes(move.id);
 			if (target) {
 				let targetWeight = target.getWeightKg();
 				let pokemonWeight = pokemon.getWeightKg(serverPokemon);
 				let basePower;
 				if (isGKLK) {
+					if (field === 'Deep Earth Field') targetWeight *= 2;
 					basePower = 20;
 					if (targetWeight >= 200) basePower = 120;
 					else if (targetWeight >= 100) basePower = 100;
 					else if (targetWeight >= 50) basePower = 80;
 					else if (targetWeight >= 25) basePower = 60;
 					else if (targetWeight >= 10) basePower = 40;
+				} else if (field === 'Deep Earth Field') {
+					const ratio = Math.floor(pokemonWeight / targetWeight) * 2;
+					basePower = ratio >= 5 ? 120 : ratio >= 4 ? 100 : ratio >= 2 ? 60 : 40;
 				} else {
 					basePower = 40;
 					if (pokemonWeight >= targetWeight * 5) basePower = 120;
@@ -3117,6 +3147,11 @@ export class BattleTooltips {
 		}
 		if (rejuv && move.id === 'feverpitch') value.setRange(40, 130);
 		if (field) {
+			if (move.id === 'spitup') {
+				if (pokemon.volatiles['stockpile3']) value.set(300);
+				else if (pokemon.volatiles['stockpile2']) value.set(200);
+				else if (pokemon.volatiles['stockpile1']) value.set(100);
+			}
 			if (move.id === 'rage' && ['Frozen Dimensional Field', 'Dimensional Field'].includes(field)) value.set(60);
 			if (this.battle.hasPseudoWeather('Deep Earth Field')) {
 				if (move.id === 'crushgrip') value.set(120, 'Deep Earth Field');
@@ -3372,12 +3407,24 @@ export class BattleTooltips {
 			const grounded = pokemon.isGrounded(serverPokemon);
 			const targetGrounded = target?.isGrounded() ?? true;
 			if (terrain === 'Electric Terrain') {
-				if (moveType === 'Electric' && (grounded || pokemon.volatiles['magnetrise']) && !semiInvulnerable) value.modify(field ? 1.3 : 1.5, terrain);
+				if (!field && move.id === 'tectonicrage') value.modify(1.3, terrain);
+				if (moveType === 'Electric' && (grounded || pokemon.volatiles['magnetrise']) && !semiInvulnerable) {
+					if (field === 'Factory Field') value.modify(1.5 / 1.2, terrain);
+					else if (field === 'Murkwater Surface Field' && targetGrounded) value.modify(1.5 / 1.3, terrain);
+					else if (field !== 'Underwater Field' && !(field === 'Water Surface Field' && targetGrounded)) value.modify(field ? 1.3 : 1.5, terrain);
+				}
 				if (['explosion', 'hurricane', 'muddywater', 'selfdestruct', 'smackdown', 'surf', 'thousandarrows', 'wildboltstorm'].includes(move.id) ||
 					(!field && move.id === 'hydrovortex')) value.modify(1.5, terrain);
 				if (move.id === 'magnetbomb') value.modify(2, terrain);
 			} else if (terrain === 'Grassy Terrain') {
-				if (moveType === 'Grass' && grounded) value.modify(field ? 1.3 : 1.5, terrain);
+				if (moveType === 'Grass' && grounded) {
+					if (field === 'Corrupted Cave Field') value.modify(1.5 / 1.2, terrain);
+					else if (field === 'Swamp Field' || Number(this.battle.fieldState.growth) === 3) value.modify(1.5 / 1.3, terrain);
+					else if (Number(this.battle.fieldState.growth) === 2) value.modify(1.5 / 1.1, terrain);
+					else if (!['Forest Field', 'Bewitched Woods Field'].includes(field) && !(Number(this.battle.fieldState.growth) >= 4)) {
+						value.modify(field ? 1.3 : 1.5, terrain);
+					}
+				}
 				if (!field && moveType === 'Fire' && targetGrounded) value.modify(1.5, terrain);
 				if (['fairywind', 'gust', 'icywind', 'ominouswind', 'razorwind', 'silverwind', 'twister'].includes(move.id) ||
 					(!field && move.id === 'grassknot')) value.modify(1.5, terrain);
@@ -3388,13 +3435,26 @@ export class BattleTooltips {
 					(move.id === 'muddywater' && (Number(this.battle.fieldState.terrainFlooding) || 0) >= 1))) value.modify(1.3, terrain);
 			} else if (terrain === 'Misty Terrain') {
 				if (!field && moveType === 'Dragon') value.modify(0.5, terrain);
-				if (moveType === 'Fairy') value.modify(field ? 1.3 : 1.5, terrain);
+				if (moveType === 'Fairy') {
+					if (field === 'Starlight Arena Field' && (!value.tryWeather() || this.battle.weather === 'deltastream')) value.modify(1.5 / 1.3, terrain);
+					else if (!['Fairy Tale Field', 'Bewitched Woods Field'].includes(field) &&
+						!(move.category === 'Special' && ['Blessed Field', 'Deux Finalis Field'].includes(field))) {
+						value.modify(field ? 1.3 : 1.5, terrain);
+					}
+				}
 				if (['aurasphere', 'clearsmog', 'doomdesire', 'hydrosteam', 'icywind', 'magicalleaf', 'mistball', 'moongeistbeam',
 					'mysticalfire', 'silverwind', 'smog', 'springtidestorm', 'steameruption', 'strangesteam'].includes(move.id)) value.modify(1.5, terrain);
+				if (!field && ['clearsmog', 'smog'].includes(move.id) && this.battle.fieldState.corrosion) value.modify(1.3, terrain);
 				if (!field && ['darkpulse', 'nightdaze', 'shadowball'].includes(move.id)) value.modify(0.5, terrain);
-				if (!field && ['gust', 'hurricane', 'razorwind', 'supersonicskystrike', 'twister', 'aciddownpour'].includes(move.id)) value.modify(1.3, terrain);
+				if (!field && ['bleakwindstorm', 'gust', 'hurricane', 'razorwind', 'supersonicskystrike', 'twister', 'aciddownpour'].includes(move.id)) value.modify(1.3, terrain);
 			} else if (terrain === 'Psychic Terrain') {
-				if (moveType === 'Psychic' && grounded && !semiInvulnerable) value.modify(field ? 1.3 : 1.5, terrain);
+				if (moveType === 'Psychic' && grounded && !semiInvulnerable) {
+					if (['Blessed Field', 'Glitch Field'].includes(field)) value.modify(1.5 / 1.2, terrain);
+					else if (field === 'Deep Earth Field') value.modify(1.5 / 1.3, terrain);
+					else if (field !== 'Starlight Arena Field' || (value.tryWeather() && this.battle.weather !== 'deltastream')) {
+						value.modify(field ? 1.3 : 1.5, terrain);
+					}
+				}
 				if (['aurasphere', 'focusblast', 'hex', 'hiddenpower', 'magicalleaf', 'mindblown', 'moonblast', 'mysticalfire', 'secretpower'].includes(move.id)) value.modify(1.5, terrain);
 			}
 		} else if ((this.battle.hasPseudoWeather('Electric Terrain') && moveType === 'Electric') ||
@@ -3610,6 +3670,10 @@ export class BattleTooltips {
 			}
 		}
 		if (rejuv || field || terrain) {
+			if (target && ['Blessed Field', 'New World Field'].includes(field) && ['collisioncourse', 'electrodrift'].includes(move.id) &&
+				(this.getMoveEffectiveness(pokemon, move, moveType, move.category, target, value) || 0) > 1) {
+				value.modify(4 / 3, move.name);
+			}
 			if (move.id === 'sludgewave' && ['Water Surface Field', 'Underwater Field'].includes(field) &&
 				(Number(this.battle.fieldState.pollution) || 0) > 0) {
 				value.modify(1.3, 'Field pollution');
@@ -3618,7 +3682,7 @@ export class BattleTooltips {
 			if (this.battle.hasPseudoWeather('Volcanic Field')) {
 				if (moveType === 'Fire' && pokemon.isGrounded(serverPokemon) && !semiInvulnerable) {
 					value.modify(1.5, 'Volcanic Field');
-				} else if (['Grass', 'Ice'].includes(moveType) && (target?.isGrounded() ?? true) && !targetSemiInvulnerable) {
+				} else if (moveType === 'Ice' || (moveType === 'Grass' && (target?.isGrounded() ?? true) && !targetSemiInvulnerable)) {
 					value.modify(0.5, 'Volcanic Field');
 				} else if (['clearsmog','smog'].includes(move.id)) {
 					value.modify(2, 'Terrain Boost')
@@ -3639,7 +3703,9 @@ export class BattleTooltips {
 				if (['acidspray','appleacid','bubble','bubblebeam','clearsmog','smog','sparklingaria'].includes(move.id)) {
 					value.modify(1.5, 'Terrain Boost')
 				}
-				if (['seedflare','gust', 'hurricane', 'razorwind', 'supersonicskystrike', 'twister'].includes(move.id)) {
+				if (['bleakwindstorm', 'burningjealousy', 'eruption', 'explosion', 'firepledge', 'flameburst', 'gust',
+					'heatwave', 'hurricane', 'incinerate', 'infernooverdrive', 'lavaplume', 'mindblown', 'razorwind',
+					'searingshot', 'seedflare', 'selfdestruct', 'supersonicskystrike', 'twister'].includes(move.id)) {
 					value.modify(1.3, 'Terminate Terrain Boost')
 				}
 			}
@@ -3652,10 +3718,10 @@ export class BattleTooltips {
 				if (moveType === 'Fire' || ['scald', 'steameruption'].includes(move.id)) {
 					value.modify(0.5, 'Terrain Weaken')
 				}
-				if (move.id === 'scald' && (Number(this.battle.fieldState.melting) || 0) >= 1) {
+				if (move.id === 'steameruption' || (['hydrosteam', 'matchagotcha', 'scald'].includes(move.id) && Number(this.battle.fieldState.melting) >= 1)) {
 					value.modify(1.3, 'Icy Field');
 				}
-				if (['eruption','firepledge','flameburst','heatwave','incinerate','infernooverdrive','lavaplume','magmadrift','mindblown','ragingfury','searingshot'].includes(move.id)) {
+				if (['burningjealousy', 'eruption','firepledge','flameburst','heatwave','incinerate','infernooverdrive','lavaplume','magmadrift','mindblown','ragingfury','searingshot'].includes(move.id)) {
 						value.modify(1.3, 'Terminate Terrain Boost')
 				}
 			}
@@ -3673,7 +3739,7 @@ export class BattleTooltips {
 				if (moveType === 'Fire' && (target?.isGrounded() ?? true)) {
 					value.modify(0.5, 'Terrain Weaken')
 				}
-				if (['anchorshot', 'dive','gravapple','gravity', 'tripledive','blizzard', 'glaciate','subzeroslammer'].includes(move.id)) {
+				if (['aciddownpour', 'anchorshot', 'dive','gravapple','gravity', 'tripledive','blizzard', 'glaciate','subzeroslammer'].includes(move.id)) {
 					value.modify(1.3, 'Terminate Terrain Boost')
 				}
 			}
@@ -3698,7 +3764,7 @@ export class BattleTooltips {
 					!['Swift Swim', 'Steelworker'].includes(pokemon.effectiveAbility(serverPokemon))) {
 					value.modify(0.5, 'Terrain Weaken')
 				}
-				if (['bounce','fly','dive','skydrop','aciddownpour'].includes(move.id)) {
+				if (['bounce','fly','dive','tripledive','skydrop','aciddownpour'].includes(move.id)) {
 					value.modify(1.3, 'Terminate Terrain Boost')
 				}
 			}
@@ -3707,7 +3773,7 @@ export class BattleTooltips {
 				if (['mudbarrage','mudbomb','mudshot','mudslap','thousandwaves','appleacid','smackdown','acid','acidspray','brine'].includes(move.id)){
 					value.modify(1.5, 'Terrain Boost')
 				}
-				if (moveType === 'Electric'){
+				if (moveType === 'Electric' && (target?.isGrounded() ?? true)){
 					value.modify(1.3, 'Terrain Boost')
 				}
 				if (['whirlpool','blizzard','glaciate','subzeroslammer'].includes(move.id)) {
@@ -3732,24 +3798,21 @@ export class BattleTooltips {
 				if (moveType === 'Water') {
 					value.modify(0.5, 'Terrain Weaken')
 				}
-				if (move.id === 'mistball') {
+				if (['glaciate', 'hydrovortex', 'mistball', 'oceanicoperetta', 'subzeroslammer'].includes(move.id)) {
 					value.modify(1.3, 'Terminate Terrain Boost')
 				}
 			}
 			if (this.battle.hasPseudoWeather('Frozen Dimensional Field')) {
-				if (moveType === 'Dark') {
+				if (['Dark', 'Ice'].includes(moveType)) value.modify(1.5, field);
+				if (moveType === 'Ghost') value.modify(1.3, field);
+				if (['bitterblade', 'bittermalice', 'blackholeeclipse', 'fierywrath', 'freezingglare', 'lashout', 'outrage',
+					'rage', 'ragingfury', 'roaroftime', 'stompingtantrum', 'thrash'].includes(move.id)) {
 					value.modify(1.5, 'Terrain Boost')
-				} // separating these bc the boosts stack I think
-				if (['fierywrath','freezingglare','lashout','outrage','ragingfury','rage','roaroftime','stompingtantrum','thrash'].includes(move.id)) {
-					value.modify(1.5, 'Terrain Boost')
-				}
-				if (moveType === 'Ice') {
-					value.modify(1.2, 'Terrain Boost')
 				}
 				if (['darkpulse','hydropump','muddywater','nightslash','surf','waterpulse','hyperspacehole','hyperspacefury'].includes(move.id)) {
 					value.modify(1.2, 'Terrain Boost')
 				}
-				if (['eruption','firepledge','flameburst','heatwave','incinerate','infernooverdrive','lavaplume','mindblown','ragingfury','searingshot'].includes(move.id)) {
+				if (['burningjealousy', 'eruption','firepledge','flameburst','heatwave','incinerate','infernooverdrive','lavaplume','mindblown','ragingfury','searingshot'].includes(move.id)) {
 					value.modify(1.3, 'Terminate Terrain Boost')
 				}
 			}
@@ -3763,7 +3826,7 @@ export class BattleTooltips {
 					'razorwind','silverwind','skyuppercut','steelwing','thunder','thunderbolt','thundershock'].includes(move.id)) {
 					value.modify(1.5, 'Terrain Boost')
 				}
-				if (['sandsearstorm','springtidestorm','windboltstorm','gravapple','gravity','ingrain','smackdown','thousandarrows'].includes(move.id)) {
+				if (['sandsearstorm','springtidestorm','wildboltstorm','gravapple','gravity','ingrain','smackdown','thousandarrows'].includes(move.id)) {
 					value.modify(1.3, 'Terrain Boost')
 				}
 			}
@@ -3805,12 +3868,12 @@ export class BattleTooltips {
 				if (move.id === 'smellingsalts' && target && target.status !== 'par') value.modify(2, field);
 				if (['doomdesire', 'lightofruin', 'oblivionwing', 'saltcure'].includes(move.id)) value.modify(2, field);
 				if (['ancientpower', 'bitterblade', 'bittermalice', 'coldtruth', 'diamondstorm', 'dynamaxcannon', 'eternabeam',
-					'flashcannon', 'hydrovortex', 'hyperspacefury', 'hyperspacehole', 'judgment', 'lusterpurge', 'phantomforce',
-					'roaroftime', 'shadowball', 'shadowclaw', 'shadowforce', 'shadowsneak', 'spacialrend', 'terastarstorm'].includes(move.id)) value.modify(1.5, field);
+					'flashcannon', 'hydrovortex', 'hyperspacefury', 'hyperspacehole', 'judgment', 'lusterpurge', 'multipulse', 'phantomforce',
+					'roaroftime', 'shadowball', 'shadowclaw', 'shadowforce', 'shadowsneak', 'spacialrend', 'technoblast', 'terastarstorm'].includes(move.id)) value.modify(1.5, field);
 				if (['brine', 'darkpulse', 'nightdaze', 'radiantclaw'].includes(move.id)) value.modify(1.2, field);
 			}
 			if (field === 'Rainbow Field' || terrain === 'Rainbow Terrain') {
-				if (moveType === 'Normal' && move.category === 'Special') {
+				if (moveType === 'Normal' && move.category === 'Special' && !['Blessed Field', 'Deux Finalis Field'].includes(field)) {
 					value.modify(terrain === 'Rainbow Terrain' ? 1.3 : 1.5)
 				}
 				if (['aurorabeam', 'dazzlinggleam', 'dragonpulse', 'firepledge', 'fleurcannon', 'grasspledge',
@@ -3819,24 +3882,26 @@ export class BattleTooltips {
 					'solarbeam', 'solarblade', 'sparklingaria', 'triattack', 'twinkletackle', 'waterpledge',
 					'weatherball', 'zenheadbutt'].includes(move.id)) {
 					value.modify(1.5, 'Terrain Boost')
-				} else if (field === 'Rainbow Field' && move.id === 'lightthatburnsthesky') {
+				} else if (field === 'Rainbow Field' && ['lightthatburnsthesky', 'sandsearstorm'].includes(move.id)) {
 					value.modify(1.3)
 				} else if (field === 'Rainbow Field' && ['darkpulse', 'neverendingnightmare', 'nightdaze', 'shadowball'].includes(move.id)) {
 					value.modify(0.5, 'Terrain Boost')
 				}
 			}
 			if (this.battle.hasPseudoWeather('Crystal Cavern Field')) {
-				if (move.id === 'tectonicrage' || ((Number(this.battle.fieldState.transformation) || 0) === 1 &&
+				if (['darkpulse', 'lightthatburnsthesky', 'nightdaze', 'tectonicrage'].includes(move.id) || ((Number(this.battle.fieldState.transformation) || 0) === 1 &&
 					['bulldoze', 'earthquake', 'fissure', 'magnitude'].includes(move.id))) {
 					value.modify(1.3, 'Crystal Cavern Field');
 				}
 				if (['Rock', 'Dragon'].includes(moveType)) {
 					value.modify(1.5)
 				}
-				if (['judgment', 'multiattack', 'prismaticlaser', 'rockclimb', 'strength', 'ancientpower', 'diamondstorm', 'lusterpurge', 'powergem', 'rocksmash', 'rocktomb'].includes(move.id)) {
+				if (['ancientpower', 'diamondstorm', 'judgment', 'lusterpurge', 'multiattack', 'powergem', 'prismaticlaser',
+					'rockclimb', 'rocksmash', 'rocktomb', 'strength', 'terastarstorm'].includes(move.id)) {
 					value.modify(1.5, 'Terrain Boost')
 				}
-				if (['aurorabeam', 'dazzlinggleam', 'doomdesire', 'flashcannon', 'menacingmoonrazemaelstrom', 'mirrorbeam', 'mirrorshot', 'moongeistbeam', 'photongeyser', 'signalbeam', 'technoblast'].includes(move.id)) {
+				if (['aurorabeam', 'dazzlinggleam', 'doomdesire', 'flashcannon', 'luminacrash', 'menacingmoonrazemaelstrom',
+					'mirrorbeam', 'mirrorshot', 'moongeistbeam', 'photongeyser', 'signalbeam', 'technoblast'].includes(move.id)) {
 					value.modify(1.3)
 				}
 			}
@@ -3850,25 +3915,26 @@ export class BattleTooltips {
 				if ((moveType === 'Dark' && move.category === 'Special') || moveType === 'Ghost') {
 					value.modify(0.5)
 				}
-				if (['extremespeed', 'judgment', 'sacredfire', 'mysticalfire', 'magicalleaf', 'ancientpower', 'sacredsword', 'return'].includes(move.id)) {
+				if (['bitterblade', 'eeriespell'].includes(move.id)) value.modify(0.5, field);
+				if (['ominouswind', 'phantomforce', 'shadowforce', 'spectralscream', 'lightthatburnsthesky'].includes(move.id)) value.modify(1.3, field);
+				if (['extremespeed', 'judgment', 'sacredfire', 'mysticalfire', 'mysticalpower', 'magicalleaf', 'ancientpower', 'sacredsword', 'return'].includes(move.id)) {
 					value.modify(1.5, 'Terrain Boost')
 				}
-				if (['aeroblast', 'behemothblade', 'behemothbash', 'crushgrip', 'diamondstorm', 'dragonascent',
-					'doomdesire', 'dynamaxcannon', 'eternabeam', 'fleurcannon', 'genesissupernova', 'hyperspacehole',
+				if (['aeroblast', 'astralbarrage', 'behemothbash', 'behemothblade', 'bleakwindstorm', 'collisioncourse',
+					'crushgrip', 'diamondstorm', 'doomdesire', 'doubleironbash', 'dragonascent', 'dragonenergy', 'electrodrift',
+					'fleurcannon', 'freezingglare', 'genesissupernova', 'glaciallance', 'hyperspacehole', 'ivycudgel',
 					'landswrath', 'lusterpurge', 'menacingmoonrazemaelstrom', 'mistball', 'moongeistbeam', 'multipulse',
-					'originpulse', 'precipiceblades', 'prismaticlaser', 'psychoboost', 'psystrike', 'relicsong',
-					'roaroftime', 'searingsunrazesmash', 'secretsword', 'spacialrend', 'sunsteelstrike', 'ominouswind', 
-					'phantomforce', 'shadowforce', 'spectralscream', 'lightthatburnsthesky'].includes(move.id)) {
+					'oblivionwing', 'originpulse', 'precipiceblades', 'prismaticlaser', 'psychoboost', 'psystrike', 'relicsong',
+					'roaroftime', 'sandsearstorm', 'searingsunrazesmash', 'secretsword', 'spacialrend', 'springtidestorm',
+					'sunsteelstrike', 'terastarstorm', 'thundercage', 'thunderouskick', 'vcreate', 'wildboltstorm'].includes(move.id)) {
 					value.modify(1.3)
 				}
 			}
 			if (this.battle.hasPseudoWeather('Fairy Tale Field')) {
-				if (['armorcannon', 'eeriespell'].includes(move.id)) value.modify(1.5, field);
-				if (moveType === 'Dragon') value.modify(2, field);
-				if (['Steel', 'Fairy'].includes(moveType)) value.modify(1.5, 'Fairy Tale Field');
-				if (['airslash', 'aquacutter', 'behemothblade', 'ceaselessedge', 'leafblade', 'nightslash', 'psychocut',
-					'razorshell', 'smartstrike', 'solarblade', 'stoneaxe', 'ancientpower', 'behemothbash', 'fleurcannon', 
-					'magicalleaf', 'menacingmoonrazemaelstrom', 'moongeistbeam', 'mysticalfire', 'oceanicoperetta', 'relicsong',
+				if (move.flags.slicing || ['Steel', 'Fairy'].includes(moveType)) value.modify(1.5, field);
+				else if (moveType === 'Dragon') value.modify(2, field);
+				if (['ancientpower', 'armorcannon', 'behemothbash', 'eeriespell', 'fleurcannon', 'magicalleaf',
+					'menacingmoonrazemaelstrom', 'moongeistbeam', 'mysticalfire', 'oceanicoperetta', 'relicsong', 'smartstrike',
 					'sparklingaria'].includes(move.id)) {
 					value.modify(1.5)
 				}
@@ -3876,32 +3942,50 @@ export class BattleTooltips {
 					value.modify(2.0)
 				}
 			}
-			if (this.battle.hasPseudoWeather('Starlight Arena Field')) {
-				if (['blackholeeclipse', 'meteorbeam'].includes(move.id)) value.modify(2, field);
+			if (field === 'Starlight Arena Field' && (!value.tryWeather() || this.battle.weather === 'deltastream')) {
+				if (move.id === 'meteorbeam') value.modify(2, field);
+				if (move.id === 'lightthatburnsthesky') value.modify(1.3, field);
 				if (['Dark', 'Psychic'].includes(moveType)) {
 					value.modify(1.5);
 				} else if (moveType === 'Fairy') {
 					value.modify(1.3);
 				}
-				if (['aurorabeam', 'dazzlinggleam', 'flashcannon', 'lusterpurge',
-					'mirrorbeam', 'mirrorshot', 'moonblast', 'nightdaze', 'nightslash', 
-					'photongeyser', 'prismaticlaser', 'signalbeam', 'technoblast', 'solarbeam'].includes(move.id)) {
+				if (['aurorabeam', 'bloodmoon', 'dazzlinggleam', 'flashcannon', 'luminacrash', 'lusterpurge', 'mirrorbeam',
+					'mirrorshot', 'moonblast', 'nightdaze', 'nightslash', 'photongeyser', 'prismaticlaser', 'signalbeam',
+					'solarbeam', 'technoblast'].includes(move.id)) {
 					value.modify(1.5)
 				} else if (move.id === 'doomdesire') {
 					value.modify(4)
-				} else if (['cometpunch', 'dracometeor', 'hyperspacefury', 'hyperspacehole', 'lightthatburnsthesky', 'menacingmoonrazemaelstrom', 'meteorassault', 'meteormash', 'moongeistbeam', 'spacialrend', 'searingsunrazesmash', 'sunsteelstrike', 'swift'].includes(move.id)) {
+				} else if (['blackholeeclipse', 'cometpunch', 'dracometeor', 'hyperspacefury', 'hyperspacehole',
+					'lightthatburnsthesky', 'menacingmoonrazemaelstrom', 'meteorassault', 'meteormash', 'moongeistbeam',
+					'searingsunrazesmash', 'spacialrend', 'sunsteelstrike', 'swift', 'tachyoncutter', 'terastarstorm'].includes(move.id)) {
 					value.modify(2)
 				}
 			}
 			if (this.battle.hasPseudoWeather('New World Field')) {
 				if (move.id === 'meteorbeam') value.modify(2, field);
+				if (move.id === 'terastarstorm') value.modify(1.3, field);
 				if (moveType === 'Dark') {
 					value.modify(1.5)
 				}
-				if (['ancientpower', 'blackholeeclipse', 'cometpunch', 'dracometeor', 'futuresight', 'hyperspacefury', 'hyperspacehole', 'lightthatburnsthesky', 'meteormash', 'moonblast', 'spacialrend', 'swift', 'vacuumwave'].includes(move.id)) {
+				if (['ancientpower', 'blackholeeclipse', 'bloodmoon', 'cometpunch', 'dracometeor', 'eternabeam', 'futuresight',
+					'hyperspacefury', 'hyperspacehole', 'lightthatburnsthesky', 'meteormash', 'moonblast', 'spacialrend', 'swift',
+					'tachyoncutter', 'terastarstorm', 'vacuumwave'].includes(move.id)) {
 					value.modify(2);
 				}
-				if (['aeroblast', 'aurorabeam', 'blueflare', 'boltstrike', 'continentalcrush', 'coreenforcer', 'crushgrip', 'dazzlinggleam', 'diamondstorm', 'dragonascent', 'earthpower', 'eruption', 'flashcannon', 'fleurcannon', 'freezeshock', 'fusionbolt', 'fusionflare', 'genesissupernova', 'iceburn', 'judgment', 'landswrath', 'lusterpurge', 'magmastorm', 'menacingmoonrazemaelstrom', 'mindblown', 'mirrorbeam', 'mirrorshot', 'mistball', 'moongeistbeam', 'multiattack', 'oblivionwing', 'originpulse', 'photongeyser', 'plasmafists', 'powergem', 'precipiceblades', 'prismaticlaser', 'psychoboost', 'psystrike', 'relicsong', 'roaroftime', 'sacredfire', 'sacredsword', 'searingshot', 'searingsunrazesmash', 'secretsword', 'seedflare', 'shadowforce', 'signalbeam', 'soulstealing7starstrike', 'spectralthief', 'steameruption', 'sunsteelstrike', 'technoblast', 'thousandarrows', 'thousandwaves', 'vcreate'].includes(move.id)) {
+				if (['aeroblast', 'astralbarrage', 'aurorabeam', 'behemothbash', 'behemothblade', 'bleakwindstorm', 'blueflare',
+					'boltstrike', 'collisioncourse', 'continentalcrush', 'coreenforcer', 'crushgrip', 'dazzlinggleam',
+					'diamondstorm', 'doubleironbash', 'dragonascent', 'dragonenergy', 'dynamaxcannon', 'earthpower',
+					'electrodrift', 'eruption', 'fierywrath', 'flashcannon', 'fleurcannon', 'freezeshock', 'freezingglare',
+					'fusionbolt', 'fusionflare', 'genesissupernova', 'glaciallance', 'glaciate', 'hydrosteam', 'iceburn',
+					'ivycudgel', 'judgment', 'landswrath', 'luminacrash', 'lusterpurge', 'magmastorm', 'malignantchain',
+					'menacingmoonrazemaelstrom', 'mightycleave', 'mindblown', 'mirrorbeam', 'mirrorshot', 'mistball',
+					'moongeistbeam', 'multiattack', 'mysticalpower', 'oblivionwing', 'originpulse', 'photongeyser', 'plasmafists',
+					'powergem', 'precipiceblades', 'prismaticlaser', 'psyblade', 'psychoboost', 'psystrike', 'relicsong',
+					'roaroftime', 'sacredfire', 'sacredsword', 'sandsearstorm', 'searingshot', 'searingsunrazesmash',
+					'secretsword', 'seedflare', 'shadowforce', 'signalbeam', 'soulstealing7starstrike', 'spectralthief',
+					'springtidestorm', 'steameruption', 'sunsteelstrike', 'surgingstrikes', 'technoblast', 'thousandarrows',
+					'thousandwaves', 'thundercage', 'thunderclap', 'thunderouskick', 'vcreate', 'wickedblow', 'wildboltstorm'].includes(move.id)) {
 					value.modify(1.5)
 				}
 				if (['bulldoze', 'magnitude', 'earthquake'].includes(move.id)) {
@@ -3912,13 +3996,15 @@ export class BattleTooltips {
 				}
 			}
 			if (this.battle.hasPseudoWeather('Dimensional Field')) {
-				if (['Dark', 'Ghost', 'Shadow'].includes(moveType)) {
-					value.modify(1.5)
-				}
+				if (['Dark', 'Shadow'].includes(moveType)) value.modify(1.5, field);
+				if (moveType === 'Ghost') value.modify(1.3, field);
+				if (move.id === 'blackholeeclipse') value.modify(2, field);
 				if (moveType === 'Fairy') {
 					value.modify(0.5)
 				}
-				if (['dynamaxcannon', 'eternabeam', 'hyperspacefury', 'hyperspacehole', 'roaroftime', 'shadowforce', 'spacialrend', 'bitterblade', 'bittermalice', 'fierywrath', 'freezingglare', 'lashout', 'outrage', 'ragingfury', 'stompingtantrum', 'thrash', 'thunderouskick'].includes(move.id)) {
+				if (['bitterblade', 'bittermalice', 'dynamaxcannon', 'eternabeam', 'fierywrath', 'freezingglare',
+					'hyperspacefury', 'hyperspacehole', 'lashout', 'outrage', 'ragingfury', 'roaroftime', 'shadowforce',
+					'spacialrend', 'stompingtantrum', 'temperflare', 'thrash', 'thunderouskick'].includes(move.id)) {
 					value.modify(1.5)
 				}
 				if (['darkpulse', 'nightdaze'].includes(move.id)) {
@@ -3957,7 +4043,7 @@ export class BattleTooltips {
 				if (['aurorabeam', 'bubblebeam', 'chargebeam', 'flashcannon', 'hyperbeam', 'icebeam', 'magicalleaf', 'mirrorbeam', 'psybeam', 'signalbeam'].includes(move.id)) {
 					value.modify(1.4);
 				};
-				if (['darkpulse', 'moonblast', 'nightdaze'].includes(move.id)) {
+				if (['darkpulse', 'moonblast', 'nightdaze', 'vorpalblade'].includes(move.id)) {
 					value.modify(1.2);
 				}
 			}
@@ -3986,20 +4072,18 @@ export class BattleTooltips {
 			}
 			if (this.battle.hasPseudoWeather('Big Top Arena Field')) {
 				if (['makeitrain', 'aquastep', 'flowertrick'].includes(move.id)) value.modify(1.5, field);
-				if ((moveType === 'Fighting' && move.category === 'Physical') || [
-					'blazekick', 'bodyslam', 'bounce', 'brutalswing', 'bulldoze', 'continentalcrush', 'crabhammer', 'doubleironbash', 'dragonhammer', 'dragonrush',
-					'dualchop', 'earthquake', 'gigaimpact', 'gravapple', 'headlongrush', 'heatcrash', 'heavyslam', 'highhorsepower', 'icehammer', 'iciclecrash',
-					'irontail', 'magnitude', 'meteormash', 'pound', 'skydrop', 'slam', 'smackdown', 'stomp', 'stompingtantrum', 'strength', 'woodhammer',
-				].includes(move.id)) {
+				if ((moveType === 'Fighting' && move.category === 'Physical') || ['behemothbash', 'blazekick', 'bodyslam',
+					'bounce', 'brutalswing', 'bulldoze', 'continentalcrush', 'crabhammer', 'doubleironbash', 'dragonhammer',
+					'dragonrush', 'dualchop', 'earthquake', 'gigaimpact', 'gigatonhammer', 'glaiverush', 'gravapple', 'hardpress',
+					'headlongrush', 'heatcrash', 'heavyslam', 'highhorsepower', 'icehammer', 'iciclecrash', 'irontail',
+					'ivycudgel', 'magnitude', 'meteormash', 'mightycleave', 'pound', 'skydrop', 'slam', 'smackdown', 'stomp',
+					'stompingtantrum', 'strength', 'supercellslam', 'temperflare', 'woodhammer'].includes(move.id)) {
 					const strong = ['guts', 'hugepower', 'purepower', 'sheerforce'].includes(toID(serverPokemon.ability || pokemon.ability));
 					const atk = pokemon.boosts.atk || 0;
-					const rolls = [(strong ? 14 : 0) + atk, (strong ? 15 : 14) + atk];
+					const rolls = [(strong ? 13 : 0) + atk, (strong ? 14 : 13) + atk];
 					const power = [value.value, value.maxValue || value.value];
-					for (const [i, roll] of rolls.entries()) {
-						if (roll >= 15) power[i] *= 3;
-						else if (roll >= 13) power[i] *= 2;
-						else if (roll >= 9) power[i] *= 1.5;
-						else if (roll < 3) power[i] *= 0.5;
+					for (let i = 0; i < rolls.length; i++) {
+						power[i] *= [0.5, 0.5, 1, 1, 1, 1, 1, 1, 1.5, 1.5, 1.5, 1.5, 2, 2, 3][Math.max(0, Math.min(14, rolls[i]))];
 					}
 					const [min, max] = power;
 					if (min === max) value.set(min, 'Big Top Arena Field');
@@ -4052,6 +4136,8 @@ export class BattleTooltips {
 				}
 			}
 			if (this.battle.hasPseudoWeather('Mirror Arena Field')) {
+				if (target && target.boosts.evasion > 0 && ['bubblebeam', 'chargebeam', 'fleurcannon', 'hyperbeam', 'icebeam', 'moongeistbeam',
+					'originpulse', 'psybeam', 'solarbeam', 'triattack', 'twinbeam'].includes(move.id)) value.modify(2, field);
 				if (move.id === 'mirrorshot') {
 					value.modify(2);
 				};
@@ -4087,7 +4173,7 @@ export class BattleTooltips {
 				if (['beatup', 'fellstinger', 'payday', 'pursuit', 'reversal'].includes(move.id)) {
 					value.modify(2);
 				};
-				if (['bonerush', 'boneclub', 'bonemerang', 'brutalswing', 'bulletpunch', 'clangingscales', 'electroweb', 'firstimpression', 'leafblade', 'meteorassault', 'meteormash', 'nightslash', 'payback', 'punishment', 'psychocut', 'sacredsword', 'secretsword', 'smackdown', 'smartstrike', 'steamroller', 'submission', 'vinewhip'].includes(move.id)) {
+				if (['bonerush', 'boneclub', 'bonemerang', 'brutalswing', 'bulletpunch', 'clangingscales', 'clangoroussoulblaze', 'electroweb', 'firstimpression', 'leafblade', 'meteorassault', 'meteormash', 'nightslash', 'payback', 'punishment', 'psychocut', 'sacredsword', 'secretsword', 'smackdown', 'smartstrike', 'steamroller', 'submission', 'vinewhip'].includes(move.id)) {
 					value.modify(1.5);
 				};
 				if (['anchorshot', 'crabhammer', 'dragonhammer', 'drillpeck', 'drillrun', 'firelash', 'icehammer', 'iciclespear', 'powerwhip', 'shadowbone', 'spiritshackle', 'stormthrow', 'suckerpunch', 'throatchop', 'woodhammer'].includes(move.id)) {
@@ -4096,10 +4182,11 @@ export class BattleTooltips {
 			}
 			if (this.battle.hasPseudoWeather('Flower Garden Field')) {
 				const growth = Number(this.battle.fieldState.growth) || 0;
+				if (growth >= 2 && move.id === 'cut') value.modify(1.5, field);
 				if (growth >= 2 && move.type === 'Grass') value.modify([1.1, 1.3, 1.5, 2][growth - 2], 'Flower Garden Field');
 				if (growth >= 3 && move.type === 'Fire') value.modify(1.5, 'Flower Garden Field');
 				if (growth >= 3 && move.type === 'Bug') value.modify(growth === 3 ? 1.5 : 2, 'Flower Garden Field');
-				if (growth >= 3 && ['fleurcannon', 'petalblizzard', 'petaldance'].includes(move.id)) {
+				if (growth >= 3 && ['fleurcannon', 'flowertrick', 'springtidestorm', 'petalblizzard', 'petaldance'].includes(move.id)) {
 					value.modify(growth === 3 ? 1.2 : 1.5, 'Flower Garden Field');
 				}
 			}
@@ -4124,11 +4211,12 @@ export class BattleTooltips {
 				if (moveType === 'Fairy') {
 					value.modify(0.5);
 				};
-				if (['aerialace', 'aircutter', 'airslash', 'aquacutter', 'behemothblade', 'ceaselessedge', 'crosspoison', 'cut', 'furycutter', 'hexingslash', 
+				if (['crushclaw', 'direclaw', 'dragonclaw', 'metalclaw', 'radiantclaw', 'shadowclaw'].includes(move.id)) value.modify(1.5, field);
+				if (['aerialace', 'aircutter', 'airslash', 'aquacutter', 'behemothblade', 'ceaselessedge', 'crosspoison', 'cut', 'furycutter', 'hexingslash',
 					'leafblade', 'nightslash', 'psychocut', 'razorleaf', 'razorshell', 'sacredsword', 'slashandburn', 'solarblade', 'slash', 'stoneaxe', 'xscissor', 
 					'branchpoke', 'drillpeck', 'drillrun', 'falsesurrender', 'fellstinger', 'furyattack', 'gildedarrow', 'gildedhelix', 'glaciallance', 'hornattack', 
 					'hornleech', 'megahorn', 'needlearm', 'peck', 'pinmissile', 'pluck', 'poisonjab', 'poisonsting', 'quicksilverspear', 'twineedle', 'smartstrike', 
-					'firstimpression', 'beatup', 'payday', 'shadowsneak', 'smog', 'spectralthief', 'steamroller', 'technoblast'].includes(move.id)) {
+					'firstimpression', 'beatup', 'infestation', 'payday', 'shadowsneak', 'smog', 'spectralthief', 'steamroller', 'technoblast'].includes(move.id)) {
 					value.modify(1.5);
 				};
 				if (['boomburst', 'echoedvoice', 'hypervoice', 'uproar'].includes(move.id)) {
@@ -4225,6 +4313,8 @@ export class BattleTooltips {
 					value.modify(0.5);
 				};
 			}
+			if (['Mountain Field', 'Snowy Mountain Field', 'Volcanic Top Field'].includes(field) && this.battle.weather === 'deltastream' &&
+				(move.flags.wind || (moveType === 'Flying' && move.category === 'Special'))) value.weatherModify(1.5);
 			if (this.battle.hasPseudoWeather('Volcanic Top Field')) {
 				if (moveType === 'Fire' || moveType === 'Rock') {
 					value.modify(1.5);
@@ -4286,26 +4376,20 @@ export class BattleTooltips {
 					].includes(move.id))) {
 					value.modify(1.3, 'Cave Field');
 				}
-				if (moveType === 'Rock') {
+				if (moveType === 'Rock' && !move.flags.sound) {
 					value.modify(1.5);
 				};
 				if (move.flags.sound) {
 					value.modify(1.5);
 				};
-				if (moveType === 'Flying' && !move.flags.contact) {
+				if (moveType === 'Flying' && !move.flags.contact && !move.flags.sound) {
 					value.modify(0.5);
 				};
 				if (move.id === 'rocktomb') {
 					value.modify(1.5);
 				};
-				if (['diamondstorm', 'powergem', 'aciddownpour', 'sludgewave', 'blizzard', 'subzeroslammer', 'devastatingdrake', 'dracometeor'].includes(move.id) ) {
+				if (['diamondstorm', 'powergem', 'terastarstorm', 'aciddownpour', 'sludgewave', 'blizzard', 'subzeroslammer', 'devastatingdrake', 'dracometeor'].includes(move.id) ) {
 					value.modify(1.3);
-				}
-			}
-			if (['Mountain Field', 'Snowy Mountain Field'].includes(field) && value.tryWeather('Delta Stream')) {
-				if (move.type === 'Flying' && move.category === 'Special') value.modify(1.5, 'Strong winds');
-				if (['fairywind', 'gust', 'icywind', 'ominouswind', 'razorwind', 'silverwind', 'twister'].includes(move.id)) {
-					value.modify(1.5, 'Strong winds');
 				}
 			}
 			if (this.battle.hasPseudoWeather('Mountain Field')) {
@@ -4316,7 +4400,7 @@ export class BattleTooltips {
 					value.modify(1.5);
 				};
 				value.abilityModify(1.5, 'Long Reach');
-				if (['hypervoice','circlethrow', 'stormthrow','avalanche', 'thunder', 'eruption', 'vitalthrow', 'fairywind', 'icywind', 'mountaingale', 'ominouswind', 'razorwind', 'silverwind', 'twister'].includes(move.id)) {
+				if (['hypervoice','circlethrow', 'stormthrow','avalanche', 'thunder', 'eruption', 'vitalthrow', 'fairywind', 'gust', 'icywind', 'mountaingale', 'ominouswind', 'razorwind', 'silverwind', 'twister'].includes(move.id)) {
 					value.modify(1.5);
 				};
 				if (['bounce', 'fly', 'blizzard', 'glaciate', 'mountaingale', 'subzeroslammer', 'eruption', 'infernooverdrive', 'lavaplume', 'magmadrift'].includes(move.id)) {
@@ -4334,13 +4418,13 @@ export class BattleTooltips {
 				if (move.id === 'icywind') {
 					value.modify(2);
 				};
-				if (['fairywind', 'avalanche', 'bittermalice', 'glaciate', 'powdersnow', 'circlethrow', 'stormthrow', 'vitalthrow', 'hypervoice', 'mountaingale', 'ominouswind', 'razorwind', 'silverwind', 'twister'].includes(move.id)) {
+				if (['fairywind', 'gust', 'chillingwater', 'avalanche', 'bittermalice', 'glaciate', 'powdersnow', 'circlethrow', 'stormthrow', 'vitalthrow', 'hypervoice', 'mountaingale', 'ominouswind', 'razorwind', 'silverwind', 'twister'].includes(move.id)) {
 					value.modify(1.5);
 				};
-				if (['scald', 'steameruption'].includes(move.id)) {
+				if (['hydrosteam', 'scald', 'steameruption'].includes(move.id)) {
 					value.modify(0.5);
 				};
-				if (['firepledge', 'flameburst', 'heatwave', 'incinerate', 'infernooverdrive', 'lavaplume', 'mindblown', 'ragingfury', 'searingshot', 'bounce', 'fly', 'eruption', 'magmadrift'].includes(move.id)) {
+				if (['burningjealousy', 'firepledge', 'flameburst', 'heatwave', 'incinerate', 'infernooverdrive', 'lavaplume', 'mindblown', 'ragingfury', 'searingshot', 'bounce', 'fly', 'eruption', 'magmadrift'].includes(move.id)) {
 					value.modify(1.3);
 				};
 			}
@@ -4363,7 +4447,7 @@ export class BattleTooltips {
 				if (['landswrath', 'precipiceblades', 'tectonicrage', 'smackdown', 'magnetbomb', 'coreenforcer', 'crushgrip'].includes(move.id)) {
 					value.modify(2);
 				};
-				if (['ancientpower', 'bodypress', 'lowkick','spacialrend' , 'thousandarrows', 'thousandwaves', 'grassknot', 'crabhammer', 'hammerarm', 'icehammer', 'circlethrow', 'stormthrow', 'vitalthrow', 'bodyslam', 'dragonrush', 'fling', 'gravapple', 'heatcrash', 'heavyslam', 'iciclecrash', 'steamroller', 'stomp'].includes(move.id)) {
+				if (['ancientpower', 'bodypress', 'lowkick','spacialrend' , 'thousandarrows', 'thousandwaves', 'grassknot', 'crabhammer', 'hammerarm', 'icehammer', 'circlethrow', 'stormthrow', 'vitalthrow', 'bodyslam', 'dragonrush', 'fling', 'gravapple', 'heatcrash', 'heavyslam', 'iciclecrash', 'steamroller', 'stomp', 'submission'].includes(move.id)) {
 					value.modify(1.5);
 				};
 			}
