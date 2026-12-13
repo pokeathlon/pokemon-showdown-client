@@ -556,8 +556,7 @@ export class Pokemon implements PokemonDetails, PokemonHealth {
 		if (item === 'ironball') {
 			return true;
 		}
-		if (gravityControl || ['levitate', 'solaridol', 'lunaridol'].includes(ability) ||
-			(ability === 'eelevate' && battle.dex.modid !== 'gen9rejuvenation')) {
+		if (gravityControl || ['levitate', 'eelevate', 'solaridol', 'lunaridol'].includes(ability)) {
 			return false;
 		}
 		if (this.volatiles['magnetrise'] || this.volatiles['telekinesis']) {

@@ -1871,11 +1871,20 @@ export class BattleTooltips {
 			if (this.battle.hasPseudoWeather('Water Surface Field') && !this.pokemonHasType(pokemon, 'Water') && !(pokemon.ability === 'surgesurfer' || pokemon.ability === 'swiftswim')) {
 				speedModifiers.push(0.75)
 			}
-			if (this.battle.hasPseudoWeather('Underwater Field') && !this.pokemonHasType(pokemon, 'Water') && !(pokemon.ability === 'surgesurfer' || pokemon.ability === 'swiftswim')) {
+			if (this.battle.hasPseudoWeather('Underwater Field') && !this.pokemonHasType(pokemon, 'Water') && !['eelevate', 'steelworker', 'swiftswim'].includes(ability)) {
 				speedModifiers.push(0.5)
 			}
 			if (this.battle.hasPseudoWeather('Murkwater Surface Field') && !this.pokemonHasType(pokemon, 'Water') && !(pokemon.ability === 'surgesurfer' || pokemon.ability === 'swiftswim')) {
 				speedModifiers.push(0.75)
+			}
+			if (this.battle.hasPseudoWeather('Dark Crystal Cavern Field') ||
+				this.battle.hasPseudoWeather('Crystal Cavern Field') || this.battle.hasPseudoWeather('Rainbow Field')) {
+				let modifier = ability === 'prismarmor' ? 1.33 : 1;
+				if (this.battle.hasPseudoWeather('Dark Crystal Cavern Field') &&
+					(this.pokemonHasType(pokemon, 'Dark') || this.pokemonHasType(pokemon, 'Ghost'))) modifier *= 1.5;
+				modifier = Math.floor(modifier * 4096);
+				stats.def = Math.floor((stats.def * modifier + 2047) / 4096);
+				stats.spd = Math.floor((stats.spd * modifier + 2047) / 4096);
 			}
 			if (this.battle.hasPseudoWeather('Dragons Den Field') && this.pokemonHasType(pokemon, 'Dragon')) {
 				stats.def = Math.floor(stats.def * 1.3)
@@ -3344,7 +3353,7 @@ export class BattleTooltips {
 			if (move.type === 'Normal') {
 				const boost = this.battle.gen > 6 ? 1.2 : 1.3;
 				value.abilityModify(['Sky Field', 'Mountain Field', 'Snowy Mountain Field'].includes(field) ? 1.5 : boost, 'Aerilate');
-				value.abilityModify(1.2, "Dragonize");
+				value.abilityModify(field === 'Dragons Den Field' ? 1.5 : 1.2, 'Dragonize');
 				if (field === 'Factory Field') value.abilityModify(1.5, 'Galvanize');
 				else if (!fieldGalvanize) value.abilityModify(1.2, 'Galvanize');
 				if (field !== 'Glitch Field') value.abilityModify(terrain === 'Misty Terrain' ? 1.5 : boost, 'Pixilate');
@@ -3819,7 +3828,7 @@ export class BattleTooltips {
 					value.abilityModify(1.5, 'Propeller Tail');
 				}
 				if (moveType !== 'Water' && !this.pokemonHasType(pokemon, 'Water') && move.category === 'Physical' &&
-					!['Swift Swim', 'Steelworker'].includes(pokemon.effectiveAbility(serverPokemon))) {
+					!['Eelevate', 'Steelworker', 'Swift Swim'].includes(pokemon.effectiveAbility(serverPokemon))) {
 					value.modify(0.5, 'Terrain Weaken')
 				}
 				if (['bounce','fly','dive','tripledive','skydrop','aciddownpour'].includes(move.id)) {
