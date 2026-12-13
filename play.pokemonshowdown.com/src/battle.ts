@@ -806,6 +806,20 @@ export class Side {
 			this.sideConditions[condition] = [effect.name, 1, 0, 0];
 			break;
 		}
+		if (this.battle.dex.modid === 'gen9rejuvenation' || this.battle.rules['Rejuv Terrains']) {
+			const field = this.battle.pseudoWeather.find(([name]) => name.endsWith(' Field'))?.[0];
+			if (condition === 'arenitewall') {
+				this.sideConditions[condition] = ['Beach Field', 'Desert Field', 'Rocky Field'].includes(field || '') ?
+					[effect.name, 1, 8, 0] : [effect.name, 1, 5, 8];
+			}
+			if (field === 'Mirror Arena Field' && ['auroraveil', 'lightscreen', 'reflect'].includes(condition)) {
+				this.sideConditions[condition] = [effect.name, 1, 8, 11];
+			}
+			if (condition === 'tailwind') {
+				if (field === 'Sky Field') this.sideConditions[condition][2] = 8;
+				if (['Mountain Field', 'Snowy Mountain Field', 'Volcanic Top Field'].includes(field || '')) this.sideConditions[condition][2] = 6;
+			}
+		}
 		this.battle.scene.addSideCondition(this.n, condition);
 	}
 	removeSideCondition(condition: string) {
@@ -1075,6 +1089,7 @@ export interface ServerPokemon extends PokemonDetails, PokemonHealth {
 	chessPiece?: string;
 	hpType?: Dex.TypeName;
 	mirrorBeamTypes?: Dex.TypeName[];
+	furyCutter?: number;
 	happiness?: number;
 	ident: string;
 	details: string;
@@ -1518,6 +1533,17 @@ export class Battle {
 			} else {
 				this.weatherTimeLeft = (this.gen <= 3 ? 5 : 8);
 				this.weatherMinTimeLeft = (this.gen <= 3 ? 0 : 5);
+			}
+			if (this.weatherTimeLeft && (this.dex.modid === 'gen9rejuvenation' || this.rules['Rejuv Terrains'])) {
+				const field = this.pseudoWeather.find(([name]) => name.endsWith(' Field'))?.[0] || '';
+				if (field === 'Dimensional Field') this.weatherMinTimeLeft = 3;
+				if (field === 'Sky Field' ||
+					(weather === 'sunnyday' && ['Desert Field', 'Mountain Field', 'Snowy Mountain Field'].includes(field)) ||
+					(weather === 'sandstorm' && ['Beach Field', 'Desert Field'].includes(field)) ||
+					(['hail', 'snowscape'].includes(weather) && ['Icy Field', 'Snowy Mountain Field', 'Frozen Dimensional Field'].includes(field)) ||
+					(weather === 'snowscape' && field === 'Big Top Arena Field' && this.lastMove === 'chillyreception')) {
+					this.weatherMinTimeLeft = 0;
+				}
 			}
 		}
 		this.weather = weather;
@@ -2257,6 +2283,7 @@ export class Battle {
 			let poke = this.getPokemon(args[1])!;
 			let moveid = toID(args[2]);
 			let target = this.getPokemon(args[3]) || poke.side.foe.active[0] || poke;
+			if (moveid === 'skydrop' && (this.dex.modid === 'gen9rejuvenation' || this.rules['Rejuv Terrains'])) poke.addMovestatus(moveid);
 			this.scene.runPrepareAnim(moveid, poke, target);
 			this.log(args, kwArgs);
 			break;
@@ -3298,12 +3325,21 @@ export class Battle {
 				const suffix = isBattlefield ? 'field' : 'terrain';
 				this.pseudoWeather = this.pseudoWeather.filter(([name]) => !toID(name).endsWith(suffix));
 				if (this.gen > 6) maxTimeLeft = 8;
-				if (this.dex.modid === 'gen9rejuvenation' && !kwArgs.from && (
-					(effect.id === 'electricterrain' && ['iondeluge', 'plasmafists'].includes(this.lastMove)) ||
-					(effect.id === 'mistyterrain' && this.lastMove === 'mist')
-				)) {
-					minTimeLeft = 3;
-					maxTimeLeft = 6;
+				if (!isBattlefield && (this.dex.modid === 'gen9rejuvenation' || this.rules['Rejuv Terrains'])) {
+					if (this.hasPseudoWeather('Dimensional Field')) {
+						minTimeLeft = 3;
+					} else if (!kwArgs.from && ((effect.id === 'electricterrain' && this.lastMove === 'stokedsparksurfer') ||
+						(effect.id === 'grassyterrain' && this.lastMove === 'bloomdoom'))) {
+						minTimeLeft = 3;
+						maxTimeLeft = 0;
+					} else if (effect.id === 'grassyterrain' && (this.hasPseudoWeather('Forest Field') || this.hasPseudoWeather('Bewitched Woods Field'))) {
+						minTimeLeft = 8;
+						maxTimeLeft = 0;
+					} else if (!kwArgs.from && ((effect.id === 'electricterrain' && ['iondeluge', 'plasmafists'].includes(this.lastMove)) ||
+						(effect.id === 'mistyterrain' && this.lastMove === 'mist'))) {
+						minTimeLeft = 3;
+						maxTimeLeft = 6;
+					}
 				}
 			} else if (effect.id === 'trickroom') {
 				for (let i = this.pseudoWeather.length - 1; i >= 0; i--) {
@@ -3316,11 +3352,16 @@ export class Battle {
 				maxTimeLeft = kwArgs.persistent ? 10 : 8;
 			}
 			if (kwArgs.persistent) minTimeLeft += 2;
-			if (this.dex.modid === 'gen9rejuvenation' && ['gravity', 'magicroom', 'trickroom', 'wonderroom'].includes(effect.id)) {
+			if ((this.dex.modid === 'gen9rejuvenation' || this.rules['Rejuv Terrains']) &&
+				['gravity', 'magicroom', 'trickroom', 'wonderroom'].includes(effect.id)) {
 				maxTimeLeft = minTimeLeft + 3;
 				if (this.hasPseudoWeather('Dimensional Field')) {
 					minTimeLeft = 3;
 					maxTimeLeft = 8;
+				} else if ((effect.id === 'trickroom' && this.hasPseudoWeather('Chess Board Field')) ||
+					(effect.id !== 'gravity' && (this.hasPseudoWeather('Starlight Arena Field') || this.hasPseudoWeather('New World Field')))) {
+					minTimeLeft += 3;
+					maxTimeLeft = 0;
 				}
 			}
 			this.addPseudoWeather(effect.name, minTimeLeft, maxTimeLeft);

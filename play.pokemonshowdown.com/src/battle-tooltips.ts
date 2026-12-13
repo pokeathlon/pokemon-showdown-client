@@ -783,6 +783,10 @@ export class BattleTooltips {
 				});
 				categoryDiff = false;
 			}
+			if (value.rejuvTerrains && move.category !== 'Status') {
+				[moveType, category] = this.getMoveType(move, value);
+				categoryDiff = move.category !== category;
+			}
 		} else if (isZOrMax === 'maxmove') {
 			if (move.category === 'Status') {
 				move = this.battle.dex.moves.get('Max Guard');
@@ -814,7 +818,10 @@ export class BattleTooltips {
 		if (move.id === 'terrainpulse' && moveType === '???' && this.battle.hasPseudoWeather('New World Field')) {
 			text += ' ' + TL`(random type)`;
 		}
-		if (['beasthunter', 'unleashedpower', 'blindingspeed'].includes(move.id)) {
+		const variableCategory = ['unleashedpower', 'blindingspeed'].includes(move.id) || (value.rejuvTerrains && (
+			['shellsidearm', 'superumdmove'].includes(move.id) || (this.battle.hasPseudoWeather('Deux Finalis Field') &&
+			['judgment', 'multipulse', 'multiattack', 'technoblast'].includes(move.id))));
+		if (variableCategory) {
 			text += ` ${Dex.getCategoryIcon('Physical')} / ${Dex.getCategoryIcon('Special')}</h2>`;
 		} else {
 			text += ` ${Dex.getCategoryIcon(category)}</h2>`;
@@ -872,8 +879,14 @@ export class BattleTooltips {
 		}
 		if (!showingMultipleBasePowers && powerMove.category !== 'Status') {
 			let activeTarget = foeActive[0] || foeActive[1] || foeActive[2];
-			value = this.getMoveBasePower(powerMove, powerType, value, activeTarget);
-			text += `<p>${TL.label(TL.tag.basepower, value)}</p>`;
+			if (variableCategory && value.rejuvTerrains) {
+				const physical = this.getMoveBasePower({...powerMove, category: 'Physical'}, powerType, value, activeTarget).toString();
+				const special = this.getMoveBasePower({...powerMove, category: 'Special'}, powerType, value, activeTarget).toString();
+				text += `<p>${TL.label(TL.tag.basepower, physical === special ? physical : `${physical} (Physical) / ${special} (Special)`)}</p>`;
+			} else {
+				value = this.getMoveBasePower(powerMove, powerType, value, activeTarget);
+				text += `<p>${TL.label(TL.tag.basepower, value)}</p>`;
+			}
 		}
 
 		const accuracyTarget = value.rejuvTerrains && foeActive.length === 1 &&
@@ -881,6 +894,33 @@ export class BattleTooltips {
 		const accuracy = this.getMoveAccuracy(powerMove, value, accuracyTarget || undefined);
 		text += `<p>${TL.label(TL.tag.accuracy, accuracy)}</p>`;
 		if (zEffect) text += `<p>${TL.label(TL`Z-Effect`, zEffect)}</p>`;
+		if (value.rejuvTerrains) {
+			const field = this.battle.pseudoWeather.find(([name]) => name.endsWith(' Field'))?.[0] || '';
+			if ((field === 'Cave Field' && powerMove.id === 'skydrop') ||
+				(field === 'Desert Field' && ['aquaring', 'lifedew', 'soak'].includes(powerMove.id)) ||
+				(field === 'Dimensional Field' && ['luckychant', 'teatime'].includes(powerMove.id)) ||
+				(field === 'Dark Crystal Cavern Field' && ['solarbeam', 'solarblade'].includes(powerMove.id)) ||
+				(field === 'Glitch Field' && ['roar', 'whirlwind'].includes(powerMove.id)) ||
+				(field === 'Rainbow Field' && powerMove.id === 'nightmare') ||
+				(field === 'Colosseum Field' && ['batonpass', 'encore', 'whirlwind'].includes(powerMove.id)) ||
+				(field === 'Chess Board Field' && value.tryAbility('Klutz') &&
+					['ancientpower', 'barrage', 'continentalcrush', 'psychic', 'secretpower', 'shatteredpsyche', 'strength'].includes(powerMove.id)) ||
+				(field === 'Underwater Field' && ((powerType === 'Fire' && powerMove.category !== 'Status') || ['spicyextract', 'tarshot'].includes(powerMove.id))) ||
+				(['Water Surface Field', 'Murkwater Surface Field'].includes(field) && (powerType === 'Ground' || ['spikes', 'toxicspikes'].includes(powerMove.id))) ||
+				(field === 'Sky Field' && ['spikes', 'toxicspikes', 'bulldoze', 'dig', 'earthquake', 'magnitude', 'rototiller', 'stickyweb'].includes(powerMove.id)) ||
+				(field === 'New World Field' && ['fissure', 'hail', 'snowscape', 'raindance', 'sunnyday', 'sandstorm'].includes(powerMove.id)) ||
+				(field === 'Frozen Dimensional Field' && ['electricterrain', 'grassyterrain', 'gravity', 'magicroom', 'mistyterrain', 'psychicterrain', 'trickroom', 'wonderroom'].includes(powerMove.id)) ||
+				(field === 'Dragons Den Field' && !!BattleTooltips.fieldMoves[powerMove.name]) ||
+				((field === 'Swamp Field' || (!field && this.battle.hasPseudoWeather('Misty Terrain'))) && ['explosion', 'mindblown', 'selfdestruct'].includes(powerMove.id))) {
+				text += `<p><strong>Fails on ${field || 'Misty Terrain'}.</strong></p>`;
+			}
+			if (['Water Surface Field', 'Murkwater Surface Field'].includes(field) && powerMove.id === 'ceaselessedge') {
+				text += '<p>Does not set Spikes.</p>';
+			}
+			if (field === 'Beach Field' && (powerMove.flags.wind || ['airslash', 'firespin', 'leaftornado'].includes(powerMove.id))) {
+				text += '<p>Lowers the Accuracy of all active Pokémon by 1 stage.</p>';
+			}
+		}
 
 		const textDex = this.battle.rules['Rejuv Terrains'] && ['naturepower', 'terrainpulse'].includes(move.id) ?
 			Dex.mod('gen9rejuvenation' as ID) : this.battle.dex;
@@ -889,7 +929,10 @@ export class BattleTooltips {
 			text += `<p class="tooltip-section">${moveText.shortDesc}</p>`;
 		} else {
 			text += '<p class="tooltip-section">';
-			const priority = move.id === 'grassyglide' && this.battle.hasPseudoWeather('Grassy Terrain') ? 1 : move.priority;
+			let priority = move.id === 'grassyglide' && this.battle.hasPseudoWeather('Grassy Terrain') ? 1 : move.priority;
+			if (this.battle.hasPseudoWeather('Deep Earth Field') && move.id === 'coreenforcer') priority = -1;
+			if (move.id === 'quash' && (this.battle.hasPseudoWeather('Dimensional Field') || this.battle.hasPseudoWeather('Frozen Dimensional Field'))) priority++;
+			if (this.battle.hasPseudoWeather('Chess Board Field') && serverPokemon.chessPiece === 'king') priority++;
 			if (priority > 1) {
 				text += TL`Nearly always moves first (priority +${priority}).` + '</p><p>';
 			} else if (priority <= -1) {
@@ -901,6 +944,16 @@ export class BattleTooltips {
 
 			text += moveText.desc + '</p>';
 
+			if ((this.battle.hasPseudoWeather('Haunted Field') && ['firespin', 'meanlook'].includes(move.id)) ||
+				(this.battle.hasPseudoWeather('Flower Garden Field') && Number(this.battle.fieldState.growth) === 5 &&
+					['petalblizzard', 'petaldance', 'poisonpowder', 'powder', 'sleeppowder', 'spore', 'stunspore'].includes(move.id)) ||
+				(this.battle.hasPseudoWeather('Deep Earth Field') && move.id === 'gravity')) {
+				move = {...move, target: 'allAdjacentFoes'};
+			} else if (this.battle.hasPseudoWeather('Deep Earth Field') && move.id === 'topsyturvy') {
+				move = {...move, target: 'allAdjacent'};
+			} else if (this.battle.hasPseudoWeather('Water Surface Field') && move.id === 'splash') {
+				move = {...move, target: 'normal'};
+			}
 			const displayedTarget = this.getDisplayedTarget(move);
 			if (displayedTarget) {
 				text += `<p>&#x25ce; ${TL.target[displayedTarget]}</p>`;
@@ -2213,6 +2266,11 @@ export class BattleTooltips {
 		const rejuv = this.battle.dex.modid === 'gen9rejuvenation';
 		value.reset();
 		if (rejuv && move.id === 'unleashedpower') moveType = serverPokemon.hpType || 'Normal';
+		if (rejuv && move.id === 'struggle') moveType = '???';
+		if (rejuv && ['gildedarrow', 'gildedhelix'].includes(move.id)) {
+			moveType = pokemonTypes[1] && !['Dark', 'Fairy'].includes(pokemonTypes[1]) ? pokemonTypes[1] : pokemonTypes[0];
+		}
+		if (rejuv && move.id === 'superumdmove' && pokemonTypes.includes('???')) moveType = '???';
 		if (rejuv && move.id === 'blindingspeed') {
 			moveType = toID(pokemonTypes[0]) === 'bird' ? '???' : pokemonTypes[0];
 			if (moveType === '???' && pokemonTypes[1]) moveType = pokemonTypes[1];
@@ -2258,7 +2316,7 @@ export class BattleTooltips {
 		if (move.id === 'multiattack' && item.onMemory) {
 			if (value.itemModify(0)) moveType = item.onMemory;
 		}
-		if (move.id === 'judgment' && item.onPlate && !item.zMoveType) {
+		if ((move.id === 'judgment' || (rejuv && move.id === 'multipulse')) && item.onPlate && !item.zMoveType) {
 			if (value.itemModify(0)) moveType = item.onPlate;
 		}
 		if (move.id === 'technoblast' && item.onDrive) {
@@ -2314,8 +2372,8 @@ export class BattleTooltips {
 			moveType = BattleTooltips.fieldMoves[field]?.[1] || 'Normal';
 			if (field === 'Crystal Cavern Field') moveType = this.battle.fieldState.crystalType || '???';
 		}
-		if (move.id === 'terablast' && pokemon.terastallized) {
-			moveType = pokemon.terastallized as Dex.TypeName;
+		if (move.id === 'terablast' && (rejuv || pokemon.terastallized)) {
+			moveType = (pokemon.terastallized || pokemonTypes[0]) as Dex.TypeName;
 		}
 		if (move.id === 'terastarstorm' && pokemon.getSpeciesForme() === 'Terapagos-Stellar') {
 			moveType = 'Stellar';
@@ -2419,7 +2477,20 @@ export class BattleTooltips {
 			}
 		}
 
-		if (move.id === 'photongeyser' || move.id === 'lightthatburnsthesky' ||
+		if (rejuv && (['beasthunter', 'photongeyser', 'lightthatburnsthesky', 'terablast'].includes(move.id) ||
+			(move.id === 'multiattack' && pokemon.getSpecies(serverPokemon).baseSpecies === 'Silvally' && value.tryAbility('Silvally Crest')) ||
+			(move.id === 'terastarstorm' && pokemon.getSpeciesForme() === 'Terapagos-Stellar'))) {
+			const stats = this.calculateModifiedStats(pokemon, serverPokemon);
+			if (this.battle.hasPseudoWeather('Glitch Field')) stats.spa = Math.max(stats.spa, stats.spd);
+			if (value.tryAbility('Flare Boost') && !this.battle.hasPseudoWeather('Frozen Dimensional Field') &&
+				(pokemon.status === 'brn' || this.battle.hasPseudoWeather('Volcanic Field') || this.battle.hasPseudoWeather('Infernal Field'))) stats.spa *= 1.5;
+			for (const ally of pokemon.side.active) {
+				if (ally && ally !== pokemon && ally.effectiveAbility() === 'Battery') {
+					stats.spa *= this.battle.hasPseudoWeather('Electric Terrain') && !this.battle.pseudoWeather.some(([name]) => name.endsWith(' Field')) ? 1.5 : 1.3;
+				}
+			}
+			category = stats.atk > stats.spa ? 'Physical' : 'Special';
+		} else if (move.id === 'photongeyser' || move.id === 'lightthatburnsthesky' ||
 			(move.id === 'terablast' && pokemon.terastallized) ||
 			(move.id === 'terastarstorm' && pokemon.getSpeciesForme() === 'Terapagos-Stellar')) {
 			const stats = this.calculateModifiedStats(pokemon, serverPokemon, true);
@@ -2501,8 +2572,10 @@ export class BattleTooltips {
 				if (['photongeyser', 'lightthatburnsthesky', 'terablast', 'beasthunter'].includes(move.id) ||
 					(move.id === 'multiattack' && value.tryAbility('Silvally Crest')) ||
 					(move.id === 'terastarstorm' && pokemon.getSpeciesForme() === 'Terapagos-Stellar')) {
-					const stats = this.calculateModifiedStats(pokemon, serverPokemon);
-					category = stats.atk > Math.max(stats.spa, stats.spd) ? 'Physical' : 'Special';
+					if (!rejuv) {
+						const stats = this.calculateModifiedStats(pokemon, serverPokemon);
+						category = stats.atk > Math.max(stats.spa, stats.spd) ? 'Physical' : 'Special';
+					}
 				} else if (category !== 'Status' && !['shellsidearm', 'superumdmove', 'unleashedpower', 'blindingspeed'].includes(move.id)) {
 					category = Dex.getGen3Category(moveType);
 				}
@@ -2567,6 +2640,8 @@ export class BattleTooltips {
 		const dex = this.battle.dex;
 		let priority = move.priority + (category === 'Status' && sourceAbility === 'Prankster' ? 1 : 0);
 		if (value?.rejuvTerrains) {
+			if (field === 'Deep Earth Field' && move.id === 'coreenforcer') priority--;
+			if (field === 'Chess Board Field' && value.serverPokemon.chessPiece === 'king') priority++;
 			if (sourceAbility === 'Gale Wings' && attackType === 'Flying' && (source.hp === source.maxhp || field === 'Sky Field' ||
 				(this.battle.weather === 'deltastream' && ['Mountain Field', 'Snowy Mountain Field', 'Volcanic Top Field'].includes(field || '')))) priority++;
 			if (sourceAbility === 'Triage' && move.flags.heal) priority += 3;
@@ -2950,6 +3025,10 @@ export class BattleTooltips {
 
 		let pokemon = value.pokemon;
 		// Sure-hit accuracy
+		if (value.rejuvTerrains && move.id === 'skydrop' && !pokemon.movestatuses['skydrop']) {
+			value.set(0, 'First turn');
+			return value;
+		}
 		if (move.id === 'toxic' && this.battle.gen >= 6 && this.pokemonHasType(pokemon, 'Poison')) {
 			value.set(0, "Poison type");
 			return value;
@@ -3208,19 +3287,34 @@ export class BattleTooltips {
 				value.set(move.basePower + 10 * Math.min(6, pokemon.side.pokemon.filter(p => p.fainted).length));
 			}
 		}
-		if (field || terrain) {
+		if (rejuv || field || terrain) {
 			if (move.id.startsWith('hiddenpower')) move = {...move, id: toID('hiddenpower')};
 			if (move.id.startsWith('return') || move.id.startsWith('frustration')) {
 				const id = move.id.startsWith('return') ? 'return' : 'frustration';
 				value.set(this.battle.dex.moves.get(serverPokemon.moves.find(m => m.startsWith(id)) || move.id).basePower);
 				move = {...move, id: toID(id)};
 			}
-			if (move.id === 'beatup' && ['Back Alley Field', 'City Field', 'Colosseum Field'].includes(field)) {
+			if (move.id === 'beatup') {
 				const powers = (this.battle.myPokemon || [serverPokemon]).filter(ally => ally === serverPokemon || (!ally.fainted && !ally.status))
 					.map(ally => 5 + Math.floor(this.battle.dex.species.get(ally.speciesForme).baseStats.atk / 10));
 				if (powers.length) value.setRange(Math.min(...powers), powers.length > 1 ? Math.max(...powers) : 0, 'per hit');
 			}
-			if (field === 'Colosseum Field' && move.id === 'payback') value.setRange(move.basePower, move.basePower * 2, 'Doubles if the target has moved');
+			if (move.id === 'payback') value.setRange(move.basePower, move.basePower * 2, 'Doubles if the target has moved');
+			if (move.id === 'assurance') value.setRange(move.basePower, move.basePower * 2, 'Doubles if the target took damage this turn');
+			if (['avalanche', 'deluge', 'revenge'].includes(move.id)) {
+				value.setRange(move.basePower, move.basePower * 2, 'Doubles if the target damaged the user this turn');
+			}
+			if (move.id === 'ficklebeam') value.setRange(move.basePower, move.basePower * 2, '30% chance to double');
+			if (move.id === 'present') value.setRange(40, 120, 'May heal the target instead');
+			if (['pikapapow', 'veeveevolley'].includes(move.id)) value.set(Math.max(1, Math.floor((serverPokemon.happiness ?? 255) * 2 / 5)));
+			if (serverPokemon.furyCutter && ['furycutter', 'stackingshot'].includes(move.id)) {
+				value.set(Math.min(160, move.basePower * serverPokemon.furyCutter * 2));
+			}
+			if (['solarbeam', 'solarblade'].includes(move.id) && value.tryWeather() &&
+				(['Sandstorm', 'Hail', 'Snowscape'].includes(value.weatherName) ||
+					(['Rain Dance', 'Primordial Sea'].includes(value.weatherName) && !value.tryItem('Utility Umbrella')))) {
+				value.modify(0.5, value.weatherName);
+			}
 			if (move.id === 'gravapple' && this.battle.hasPseudoWeather('Gravity')) value.modify(1.5, 'Gravity');
 		}
 
@@ -3264,9 +3358,9 @@ export class BattleTooltips {
 			else basePower = 20;
 			value.set(basePower);
 		}
-		if (['hex', 'infernalparade'].includes(move.id) && (
+		if (['hex', 'irritation', 'ravage', 'infernalparade'].includes(move.id) && (
 			target?.status || target?.effectiveAbility() === 'Comatose' ||
-			(move.id === 'hex' ? field === 'Infernal Field' : field === 'Haunted Field')
+			(move.id === 'infernalparade' ? field === 'Haunted Field' : field === 'Infernal Field')
 		)) {
 			value.modify(2, move.name + ' + status');
 		}
@@ -3294,7 +3388,7 @@ export class BattleTooltips {
 				if (boost > 0) boostCount += boost;
 			}
 			const perBoost = move.id === 'powertrip' && field === 'Frozen Dimensional Field' ? 40 : 20;
-			value.set(20 + perBoost * boostCount);
+			value.set(perBoost * (boostCount + 1));
 		}
 		if (move.id === 'trumpcard') {
 			const pp = this.ppUsed(move, pokemon);
@@ -3309,9 +3403,9 @@ export class BattleTooltips {
 		if (move.id === 'magnitude') {
 			value.setRange(10, 150);
 		}
-		if (move.id === 'wakeupslap' && target) {
-			if (target.status === 'slp') {
-				value.modify(2, 'Wake-Up Slap + Sleep');
+		if (['wakeupslap', 'wakeupshock'].includes(move.id) && target) {
+			if (target.status === 'slp' || target.effectiveAbility() === 'Comatose') {
+				value.modify(2, move.name + ' + Sleep');
 			}
 		}
 		if (move.id === 'weatherball') {
@@ -3354,28 +3448,7 @@ export class BattleTooltips {
 			value.set(20, 'Battle Bond');
 		}
 		// Moves that check opponent speed
-		if (move.id === 'electroball' && target) {
-			let { min: minSpe, max: maxSpe } = this.getSpeedRange(target);
-			let minRatio = (modifiedStats.spe / maxSpe);
-			let maxRatio = (modifiedStats.spe / minSpe);
-			let min;
-			let max;
-
-			if (minRatio >= 4) min = 150;
-			else if (minRatio >= 3) min = 120;
-			else if (minRatio >= 2) min = 80;
-			else if (minRatio >= 1) min = 60;
-			else min = 40;
-
-			if (maxRatio >= 4) max = 150;
-			else if (maxRatio >= 3) max = 120;
-			else if (maxRatio >= 2) max = 80;
-			else if (maxRatio >= 1) max = 60;
-			else max = 40;
-
-			value.setRange(min, max);
-		}
-		if (move.id === 'gyroball' && target) {
+		if (['electroball', 'gyroball'].includes(move.id) && target) {
 			let { min: minSpe, max: maxSpe } = this.getSpeedRange(target);
 			if (rejuv) {
 				const stage = target.boosts.spe || 0;
@@ -3383,14 +3456,26 @@ export class BattleTooltips {
 				let modifier = target.side.sideConditions['tailwind'] ? 2 : 1;
 				if (target.side.sideConditions['grasspledge']) modifier /= 4;
 				if (target.status === 'par' && target.effectiveAbility() !== 'Quick Feet') modifier /= 2;
+				if (field === 'New World Field' && target.isGrounded()) modifier *= 0.75;
+				if (!this.pokemonHasType(target, 'Water')) {
+					if (field === 'Underwater Field' && !['Eelevate', 'Steelworker', 'Swift Swim'].includes(target.effectiveAbility())) modifier /= 2;
+					if (['Water Surface Field', 'Murkwater Surface Field'].includes(field) && target.isGrounded() &&
+						!['Surge Surfer', 'Swift Swim'].includes(target.effectiveAbility())) modifier *= 0.75;
+				}
 				minSpe = Math.max(1, Math.floor(Math.floor(minSpe * boost) * modifier));
 				maxSpe = Math.max(1, Math.floor(Math.floor(maxSpe * boost) * modifier));
 			}
-			let min = Math.floor(25 * minSpe / modifiedStats.spe) + (rejuv ? 1 : 0) || 1;
-			if (min > 150) min = 150;
-			let max = Math.floor(25 * maxSpe / modifiedStats.spe) + (rejuv ? 1 : 0) || 1;
-			if (max > 150) max = 150;
-			value.setRange(min, max);
+			if (move.id === 'gyroball') {
+				const min = Math.min(150, Math.floor(25 * minSpe / modifiedStats.spe) || 1);
+				const max = Math.min(150, Math.floor(25 * maxSpe / modifiedStats.spe) || 1);
+				value.setRange(min, max);
+			} else {
+				const minRatio = modifiedStats.spe / maxSpe;
+				const maxRatio = modifiedStats.spe / minSpe;
+				const min = minRatio >= 4 ? 150 : minRatio >= 3 ? 120 : minRatio >= 2 ? 80 : minRatio >= 1 ? 60 : 40;
+				const max = maxRatio >= 4 ? 150 : maxRatio >= 3 ? 120 : maxRatio >= 2 ? 80 : maxRatio >= 1 ? 60 : 40;
+				value.setRange(min, max);
+			}
 		}
 		// Moves which have base power changed due to items
 		if (serverPokemon.item) {
@@ -3449,7 +3534,7 @@ export class BattleTooltips {
 			}
 		}
 		if (rejuv && move.id === 'feverpitch') value.setRange(40, 130);
-		if (field) {
+		if (rejuv || field || terrain) {
 			if (move.id === 'spitup') {
 				if (pokemon.volatiles['stockpile3']) value.set(300);
 				else if (pokemon.volatiles['stockpile2']) value.set(200);
@@ -3457,30 +3542,26 @@ export class BattleTooltips {
 			}
 			if (move.id === 'rage' && ['Frozen Dimensional Field', 'Dimensional Field'].includes(field)) value.set(60);
 			if (this.battle.hasPseudoWeather('Deep Earth Field')) {
-				if (move.id === 'crushgrip') value.set(120, 'Deep Earth Field');
+				if (variableBPCap) value.set(variableBPCap, 'Deep Earth Field');
 				if (move.id === 'gyroball') value.set(150, 'Deep Earth Field');
 			}
 			if (this.battle.hasPseudoWeather('Concert Venue Field')) {
 				const hype = Number(this.battle.fieldState.hype) || 0;
 				if (hype === 0 || hype === 3) {
-					const maxHype = hype === 3;
+					if (move.id === 'magnitude') value.set(hype === 3 ? 150 : 10, field);
+					if (move.id === 'feverpitch') value.set(hype === 3 ? 130 : 40, field);
+				}
+				if (hype === 3) {
 					let bp = 0;
-					if (move.id === 'magnitude') bp = maxHype ? 150 : 60;
-					if (move.id === 'feverpitch') bp = maxHype ? 130 : 40;
-					if (move.id === 'spitup') bp = maxHype ? 300 : 100;
-					if (['heatcrash', 'heavyslam'].includes(move.id)) bp = maxHype ? 120 : 40;
-					if (move.id === 'electroball') bp = maxHype ? 150 : 40;
-					if (move.id === 'furycutter') bp = maxHype ? 160 : 40;
-					if (move.id === 'trumpcard') bp = maxHype ? 200 : 40;
-					if (['grassknot', 'lowkick'].includes(move.id)) bp = maxHype ? 120 : 20;
-					if (['flail', 'reversal'].includes(move.id)) bp = maxHype ? 200 : 20;
-					if (['crushgrip', 'dragonenergy', 'hardpress', 'wringout'].includes(move.id)) bp = maxHype ? 120 : 1;
-					if (['eruption', 'waterspout', 'bloomdoom'].includes(move.id)) bp = maxHype ? 150 : 1;
-					if (['pikapapow', 'veeveevolley', 'return', 'frustration'].includes(move.id)) bp = maxHype ? 102 : 1;
-					if (move.id === 'gyroball') bp = maxHype ? 150 : 1;
-					if (move.id === 'fling' && value.value && heldItem.fling) bp = maxHype ? 130 : 10;
-					if (move.id === 'naturalgift' && value.value && heldItem.naturalGift) bp = maxHype ? 100 : 80;
-					if (bp) value.set(bp, 'Concert Venue Field');
+					if (move.id === 'spitup') bp = 300;
+					if (['trumpcard', 'reversal', 'flail'].includes(move.id)) bp = 200;
+					if (['electroball', 'gyroball', 'dragonenergy', 'eruption', 'waterspout'].includes(move.id)) bp = 150;
+					if (['heatcrash', 'heavyslam', 'grassknot', 'lowkick', 'crushgrip', 'wringout'].includes(move.id)) bp = 120;
+					if (move.id === 'hardpress') bp = 100;
+					if (['pikapapow', 'veeveevolley', 'return', 'frustration'].includes(move.id)) bp = 102;
+					if (move.id === 'fling' && value.value && heldItem.fling) bp = 130;
+					if (move.id === 'naturalgift' && value.value && heldItem.naturalGift) bp = 100;
+					if (bp) value.set(bp, field);
 				}
 			}
 		}
@@ -3564,7 +3645,7 @@ export class BattleTooltips {
 		if (move.secondaries) {
 			value.abilityModify(1.3, "Sheer Force");
 		}
-		if (move.flags['contact']) {
+		if (move.flags['contact'] || (rejuv && move.category === 'Physical' && ['shellsidearm', 'superumdmove'].includes(move.id))) {
 			value.abilityModify(1.3, "Tough Claws");
 		}
 		if (move.flags['sound']) {
@@ -3834,6 +3915,7 @@ export class BattleTooltips {
 
 		if (
 			move.id === 'steelroller' &&
+			!(value.rejuvTerrains && this.battle.hasPseudoWeather('Rainbow Terrain')) &&
 			!this.battle.hasPseudoWeather('Electric Terrain') &&
 			!this.battle.hasPseudoWeather('Grassy Terrain') &&
 			!this.battle.hasPseudoWeather('Misty Terrain') &&
@@ -3945,14 +4027,6 @@ export class BattleTooltips {
 		if (rejuv) {
 
 			// Rejuv moves
-			if (move.id === 'irritation' && target?.status) {
-				value.modify(2, move.name + ' + status');
-			}
-			if (move.id === 'wakeupshock' && target) {
-				if (target.status === 'slp') {
-					value.modify(2, 'Wake-Up Shock + Sleep');
-				}
-			}
 			if (target && target.hp <= target.maxhp / 2) value.abilityModify(2, 'Execution');
 			if (moveType === 'Ice') value.abilityModify(1.5, 'Lunar Idol');
 			if (moveType === 'Fire') {
@@ -3972,7 +4046,7 @@ export class BattleTooltips {
 		}
 		if (rejuv || field || terrain) {
 			if (field === 'Fairy Tale Field') value.abilityModify(1.5, 'Queenly Majesty');
-			if (target && ['Blessed Field', 'New World Field'].includes(field) && ['collisioncourse', 'electrodrift'].includes(move.id) &&
+			if (target && ['collisioncourse', 'electrodrift'].includes(move.id) &&
 				(this.getMoveEffectiveness(pokemon, move, moveType, move.category, target, value) || 0) > 1) {
 				value.modify(4 / 3, move.name);
 			}
@@ -4176,7 +4250,7 @@ export class BattleTooltips {
 				if (['brine', 'darkpulse', 'nightdaze', 'radiantclaw'].includes(move.id)) value.modify(1.2, field);
 			}
 			if (field === 'Rainbow Field' || terrain === 'Rainbow Terrain') {
-				if (moveType === 'Normal' && move.category === 'Special' && !['Blessed Field', 'Deux Finalis Field', 'Glitch Field'].includes(field)) {
+				if (moveType === 'Normal' && move.category === 'Special' && !['Blessed Field', 'Deux Finalis Field'].includes(field)) {
 					value.modify(field === 'Rainbow Field' ? 1.5 : 1.3);
 				}
 				if (['aurorabeam', 'dazzlinggleam', 'dragonpulse', 'firepledge', 'fleurcannon', 'grasspledge',
@@ -4403,7 +4477,7 @@ export class BattleTooltips {
 				if (['aurawheel', 'bulldoze', 'discharge', 'earthquake', 'explosion', 'fissure', 'gigavolthavoc', 'lightthatburnsthesky', 'magnitude', 'overdrive', 'selfdestruct', 'tectonicrage'].includes(move.id)) {
 					value.modify(1.3, field);
 				}
-				if (move.id === 'superumdmove') value.setRange(value.value, value.value * 1.3, 'Physical Super U.M.D. Move');
+			if (move.id === 'superumdmove' && move.category === 'Physical') value.modify(1.3, field);
 				if (['doubleironbash', 'flashcannon', 'geargrind', 'gyroball', 'magnetbomb'].includes(move.id)) {
 					value.modify(2);
 				};
@@ -4423,7 +4497,7 @@ export class BattleTooltips {
 				if (move.id === 'steelbeam') {
 					value.modify(10/6);
 				}
-				if (move.id === 'superumdmove') value.setRange(value.value, value.value * 1.3, 'Special Super U.M.D. Move');
+			if (move.id === 'superumdmove' && move.category === 'Special') value.modify(1.3, field);
 				if (['geargrind', 'superumdmove', 'dazzlinggleam', 'gyroball', 'hydrovortex', 'magnetbomb', 'muddywater', 'surf', 'flashcannon'].includes(move.id)) {
 					value.modify(1.5)
 				}
@@ -4526,7 +4600,10 @@ export class BattleTooltips {
 				if (['boomburst', 'echoedvoice', 'hypervoice', 'uproar'].includes(move.id)) {
 					value.modify(1.3);
 				}
-				if (!serverPokemon.item && ['covet', 'thief'].includes(move.id) && target && (!target.prevItem || target.item)) {
+				if (!serverPokemon.item && ['covet', 'thief'].includes(move.id) && target &&
+					(!target.volatiles['substitute'] || value.tryAbility('Infiltrator')) &&
+					(target.effectiveAbility() !== 'Sticky Hold' || ['Mold Breaker', 'Teravolt', 'Turboblaze'].includes(pokemon.effectiveAbility(serverPokemon))) &&
+					(!target.prevItem || target.item)) {
 					value.setRange(value.value, (value.maxValue || value.value) * 2, 'If the target has a removable item');
 				}
 			}
