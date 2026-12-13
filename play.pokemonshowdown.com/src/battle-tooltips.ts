@@ -2395,6 +2395,8 @@ export class BattleTooltips {
 				moveType = 'Water';
 			} else if (!forMaxMove && ['rockclimb', 'strength'].includes(move.id) && this.battle.hasPseudoWeather('Dragons Den Field')) {
 				moveType = 'Rock';
+			} else if (!forMaxMove && move.id === 'strength' && this.battle.hasPseudoWeather('Beach Field')) {
+				moveType = 'Fighting';
 			} else if (!forMaxMove && ['cut', 'sacredsword', 'secretsword', 'slash'].includes(move.id) &&
 				this.battle.hasPseudoWeather('Fairy Tale Field')) {
 				moveType = 'Steel';
@@ -2494,6 +2496,55 @@ export class BattleTooltips {
 				factor = 0; // Levitate acts as a type-based immunity (doesn't affect most status moves)
 			}
 		}
+		const fieldTypes: Dex.TypeName[] = [];
+		if (category !== 'Status' && (this.battle.dex.modid === 'gen9rejuvenation' || this.battle.rules['Rejuv Terrains'])) {
+			if ((this.battle.hasPseudoWeather('Electric Terrain') || source.side.active.some(ally =>
+				ally?.getSpeciesForme() === 'Raikou' && !ally.fainted && ally.item === 'Raikou Crest' &&
+				!this.battle.hasPseudoWeather('Magic Room') && !ally.volatiles['embargo'] && ally.effectiveAbility() !== 'Klutz'
+			)) &&
+				(['explosion', 'hurricane', 'muddywater', 'selfdestruct', 'smackdown', 'surf', 'thousandarrows'].includes(move.id) || (!field && move.id === 'hydrovortex'))) fieldTypes.push('Electric');
+			if (field === 'Rocky Field' && ['bulldoze', 'earthquake', 'magnitude', 'rockclimb', 'strength'].includes(move.id)) fieldTypes.push('Rock');
+			if (field === 'Corrosive Field' &&
+				(attackType === 'Grass' || ['appleacid', 'mudbomb', 'muddywater', 'mudshot', 'mudslap', 'smackdown', 'thousandarrows', 'whirlpool'].includes(move.id))) fieldTypes.push('Poison');
+			if (field === 'Corrosive Mist Field' &&
+				((attackType === 'Flying' && category === 'Special') || ['appleacid', 'bubble', 'bubblebeam', 'energyball', 'mistyexplosion', 'sparklingaria'].includes(move.id))) fieldTypes.push('Poison');
+			if (field === 'Frozen Dimensional Field' &&
+				['bitterblade', 'bittermalice', 'darkpulse', 'hydropump', 'muddywater', 'nightslash', 'surf', 'waterpulse'].includes(move.id)) fieldTypes.push('Ice');
+			if (field === 'Dark Crystal Cavern Field' && move.id === 'terastarstorm') fieldTypes.push('Dark');
+			if (field === 'Crystal Cavern Field' && this.battle.fieldState.crystalType &&
+				(attackType === 'Rock' || ['judgment', 'multiattack', 'prismaticlaser', 'rockclimb', 'strength', 'terablast', 'terastarstorm'].includes(move.id))) {
+				if (!BattleTooltips.getTypeAbilityWeakness(this.battle.fieldState.crystalType, toID(targetAbility), dex, true)) return 0;
+				fieldTypes.push(this.battle.fieldState.crystalType);
+			}
+			if (field === 'Short-Circuit Field' &&
+				(['flashcannon', 'geargrind', 'gyroball', 'magnetbomb', 'muddywater', 'steelbeam', 'surf'].includes(move.id) || (attackType === 'Steel' && sourceAbility === 'Steelworker'))) fieldTypes.push('Electric');
+			if (field === 'Murkwater Surface Field' && (attackType === 'Water' || ['appleacid', 'mudbarrage', 'mudbomb', 'mudshot', 'mudslap', 'smackdown', 'thousandwaves'].includes(move.id))) fieldTypes.push('Poison');
+			if (field === 'Murkwater Surface Field' && move.id === 'sludgewave') fieldTypes.push('Water');
+			if (field === 'Fairy Tale Field' && attackType === 'Fire') fieldTypes.push('Dragon');
+			if (field === 'Corrupted Cave Field' && ['diamondstorm', 'rockslide', 'rocktomb', 'smackdown', 'stoneedge'].includes(move.id)) fieldTypes.push('Poison');
+			if (field === 'Corrupted Cave Field' && ['gunkshot', 'sludgewave'].includes(move.id)) fieldTypes.push('Rock');
+			if (field === 'City Field' && move.id === 'firstimpression') fieldTypes.push('Normal');
+			if (field === 'Wasteland Field' && ['mudbomb', 'mudshot', 'mudslap'].includes(move.id)) fieldTypes.push('Poison');
+			if (field === 'Beach Field' && move.id === 'strength') fieldTypes.push('Psychic');
+			if (field === 'Volcanic Field' && ['clearsmog', 'rockslide', 'smackdown', 'smog', 'thousandarrows'].includes(move.id)) fieldTypes.push('Fire');
+			if (field === 'Swamp Field' && ['smackdown', 'thousandarrows'].includes(move.id)) fieldTypes.push('Water');
+			if (field === 'Chess Board Field' && ['ancientpower', 'barrage', 'continentalcrush', 'psychic', 'secretpower', 'shatteredpsyche', 'strength'].includes(move.id)) fieldTypes.push('Rock');
+			if (['Icy Field', 'Snowy Mountain Field'].includes(field || '') && attackType === 'Rock') fieldTypes.push('Ice');
+			if (field === 'Forest Field' && ['aircutter', 'airslash', 'breakingswipe', 'cut', 'furycutter', 'galestrike', 'psychocut', 'slash'].includes(move.id)) fieldTypes.push('Grass');
+			if (field === 'Volcanic Top Field' && (attackType === 'Rock' || ['clearsmog', 'dig', 'dive', 'eggbomb', 'explosion', 'gust', 'icywind',
+				'magnetbomb', 'ominouswind', 'precipiceblades', 'razorwind', 'seismictoss', 'selfdestruct', 'silverwind', 'smog', 'twister'].includes(move.id))) fieldTypes.push('Fire');
+			if (field === 'Underwater Field' && (attackType === 'Ground' || ['dragondarts', 'gravapple'].includes(move.id))) fieldTypes.push('Water');
+			if (field === 'Dragons Den Field' && ['rockclimb', 'smackdown', 'strength', 'thousandarrows'].includes(move.id)) fieldTypes.push('Fire');
+			if (field === 'Starlight Arena Field' && (attackType === 'Dark' || ['solarbeam', 'solarblade'].includes(move.id))) fieldTypes.push('Fairy');
+			if ((field === 'Starlight Arena Field' || field === 'New World Field') && move.id === 'doomdesire') fieldTypes.push('Fire');
+			if (field === 'Haunted Field' && ['firespin', 'flameburst', 'flamecharge', 'inferno'].includes(move.id)) fieldTypes.push('Ghost');
+			if (field === 'Sky Field' && ['dive', 'twister'].includes(move.id)) fieldTypes.push('Flying');
+			if (field === 'Infernal Field' && ['Ground', 'Rock', 'Steel'].includes(attackType)) fieldTypes.push('Fire');
+			if (field === 'Infernal Field' && ['aurasphere', 'frustration', 'spiritbreak'].includes(move.id)) fieldTypes.push('Dark');
+			if (field === 'Back Alley Field' && move.id === 'firstimpression') fieldTypes.push('Dark');
+			if (fieldTypes.includes('Electric') && ['Lightning Rod', 'Motor Drive', 'Volt Absorb'].includes(targetAbility)) return 0;
+			if (field === 'Rocky Field' && fieldTypes.includes('Rock') && targetAbility === 'Coal Furnace') return 0;
+		}
 		for (const targetType of targetTypes) {
 			const tType = dex.types.get(targetType);
 
@@ -2527,11 +2578,18 @@ export class BattleTooltips {
 				if (attackType === 'Poison' && targetType === 'Bug') matchup = Dex.WEAK;
 				if (attackType === 'Ice' && targetType === 'Fire') matchup = Dex.REGULAR;
 				if (['Ghost', 'Dark'].includes(attackType) && targetType === 'Steel') matchup = Dex.RESIST;
-			} else if (field === 'Crystal Cavern Field' && this.battle.fieldState.crystalType &&
-				(attackType === 'Rock' || ['judgment', 'multiattack', 'prismaticlaser', 'rockclimb', 'strength'].includes(move.id))) {
-				const crystal = tType.damageTaken?.[this.battle.fieldState.crystalType];
-				if (crystal === Dex.WEAK) factor *= 2;
-				if (crystal === Dex.RESIST) factor *= 0.5;
+			}
+			for (const type of fieldTypes) {
+				const secondary = tType.damageTaken?.[type];
+				if (secondary === Dex.WEAK) factor *= 2;
+				if (secondary === Dex.RESIST) factor *= 0.5;
+				if (secondary === Dex.IMMUNE && target.item !== 'Ring Target') {
+					if (field === 'Haunted Field' && type === 'Ghost') continue;
+					if (type === 'Normal' && (['Scrappy', "Mind's Eye"].includes(sourceAbility) || target.volatiles['foresight'] || target.volatiles['odorsleuth'])) continue;
+					if (type === 'Psychic' && target.volatiles['miracleeye']) continue;
+					if (!inverse) return 0;
+					factor *= 0.5;
+				}
 			}
 			if (matchup === Dex.IMMUNE) {
 				if (target.item === 'Ring Target') continue;
@@ -3812,8 +3870,9 @@ export class BattleTooltips {
 				if (['darkpulse','hydropump','muddywater','nightslash','surf','waterpulse','hyperspacehole','hyperspacefury'].includes(move.id)) {
 					value.modify(1.2, 'Terrain Boost')
 				}
-				if (['burningjealousy', 'eruption','firepledge','flameburst','heatwave','incinerate','infernooverdrive','lavaplume','mindblown','ragingfury','searingshot'].includes(move.id)) {
-					value.modify(1.3, 'Terminate Terrain Boost')
+				if (['eruption', 'infernooverdrive', 'lavaplume'].includes(move.id) ||
+					(Number(this.battle.fieldState.transformation) === 1 && ['burningjealousy', 'firepledge', 'flameburst', 'heatwave', 'incinerate', 'mindblown', 'ragingfury', 'searingshot'].includes(move.id))) {
+					value.modify(1.3, field);
 				}
 			}
 			if (this.battle.hasPseudoWeather('Sky Field')) {
@@ -3847,6 +3906,9 @@ export class BattleTooltips {
 				}
 			}
 			if (this.battle.hasPseudoWeather('Dark Crystal Cavern Field')) {
+				if (move.id === 'tectonicrage' || (Number(this.battle.fieldState.transformation) === 1 && ['bulldoze', 'earthquake', 'fissure', 'magnitude'].includes(move.id))) {
+					value.modify(1.3, field);
+				}
 				if (['terastarstorm', 'aurorabeam', 'dazzlinggleam', 'diamondstorm', 'doomdesire', 'flashcannon', 'luminacrash', 'lusterpurge', 'mirrorbeam', 'mirrorshot', 'moongeistbeam', 'photongeyser', 'powergem', 'signalbeam', 'technoblast'].includes(move.id)) value.modify(1.5, field);
 				if (['prismaticlaser'].includes(move.id)) {
 					value.modify(2)
@@ -4120,10 +4182,11 @@ export class BattleTooltips {
 				if (move.id === 'steelbeam') {
 					value.modify(10/6);
 				}
+				if (move.id === 'superumdmove') value.setRange(value.value, value.value * 1.3, 'Special Super U.M.D. Move');
 				if (['geargrind', 'superumdmove', 'dazzlinggleam', 'gyroball', 'hydrovortex', 'magnetbomb', 'muddywater', 'surf', 'flashcannon'].includes(move.id)) {
 					value.modify(1.5)
 				}
-				if (['aurawheel', 'chargebeam', 'discharge', 'gigavolthavoc', 'iondeluge', 'overdrive', 'paraboliccharge', 'superumdmove', 'wildcharge', 'darkpulse', 'nightdaze', 'nightslash', 'phantomforce', 'shadowball', 'shadowbone', 'shadowclaw', 'shadowforce', 'shadowpunch', 'shadowsneak'].includes(move.id)) {
+				if (['aurawheel', 'chargebeam', 'discharge', 'gigavolthavoc', 'iondeluge', 'overdrive', 'paraboliccharge', 'wildcharge', 'darkpulse', 'nightdaze', 'nightslash', 'phantomforce', 'shadowball', 'shadowbone', 'shadowclaw', 'shadowforce', 'shadowpunch', 'shadowsneak'].includes(move.id)) {
 					value.modify(1.3)
 				}
 				if (move.id === 'lightthatburnsthesky') {
@@ -4370,7 +4433,8 @@ export class BattleTooltips {
 			}
 			if (this.battle.hasPseudoWeather('Cave Field')) {
 				if (['hyperdrill', 'drillrun', 'drumbeating'].includes(move.id)) value.modify(1.5, field);
-				if ((move.id === 'dragonpulse' && (Number(this.battle.fieldState.dragonden) || 0) === 1) ||
+				if ((move.id === 'blizzard' && Number(this.battle.fieldState.transformation) === 1) ||
+					(move.id === 'dragonpulse' && (Number(this.battle.fieldState.dragonden) || 0) === 1) ||
 					((Number(this.battle.fieldState.volcanic) || 0) === 1 && [
 						'eruption', 'feverpitch', 'fusionflare', 'heatwave', 'lavaplume', 'magmadrift', 'overheat',
 					].includes(move.id))) {
@@ -4388,7 +4452,7 @@ export class BattleTooltips {
 				if (move.id === 'rocktomb') {
 					value.modify(1.5);
 				};
-				if (['diamondstorm', 'powergem', 'terastarstorm', 'aciddownpour', 'sludgewave', 'blizzard', 'subzeroslammer', 'devastatingdrake', 'dracometeor'].includes(move.id) ) {
+				if (['diamondstorm', 'powergem', 'terastarstorm', 'aciddownpour', 'sludgewave', 'subzeroslammer', 'devastatingdrake', 'dracometeor'].includes(move.id) ) {
 					value.modify(1.3);
 				}
 			}
