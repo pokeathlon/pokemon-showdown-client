@@ -876,7 +876,9 @@ export class BattleTooltips {
 			text += `<p>${TL.label(TL.tag.basepower, value)}</p>`;
 		}
 
-		const accuracy = this.getMoveAccuracy(powerMove, value);
+		const accuracyTarget = value.rejuvTerrains && foeActive.length === 1 &&
+			['normal', 'any', 'adjacentFoe', 'allAdjacentFoes', 'allAdjacent'].includes(powerMove.target) ? foeActive[0] : undefined;
+		const accuracy = this.getMoveAccuracy(powerMove, value, accuracyTarget || undefined);
 		text += `<p>${TL.label(TL.tag.accuracy, accuracy)}</p>`;
 		if (zEffect) text += `<p>${TL.label(TL`Z-Effect`, zEffect)}</p>`;
 
@@ -920,7 +922,7 @@ export class BattleTooltips {
 			if (move.flags.contact) {
 				text += `<p class="movetag">&#x2713; ${TL.tag.contact} <small>(${TL.tagHint.contact})</small></p>`;
 			}
-			if (move.flags.sound) {
+			if (move.flags.sound || (moveType === 'Grass' && value.tryAbility('Jungle Beat'))) {
 				text += `<p class="movetag">&#x2713; ${TL.tag.sound} <small>(${TL.tagHint.sound})</small></p>`;
 			}
 			if (move.flags.powder && this.battle.gen > 5) {
@@ -1438,7 +1440,10 @@ export class BattleTooltips {
 		if (item === 'choiceband' && !clientPokemon?.volatiles['dynamax']) {
 			stats.atk = Math.floor(stats.atk * 1.5);
 		}
-		if (ability === 'purepower' || ability === 'hugepower') {
+		if (ability === 'purepower' && (this.battle.dex.modid === 'gen9rejuvenation' || this.battle.rules['Rejuv Terrains']) &&
+			this.battle.hasPseudoWeather('Psychic Terrain')) {
+			stats.spa *= 2;
+		} else if (ability === 'purepower' || ability === 'hugepower') {
 			stats.atk *= 2;
 		}
 		if (ability === 'athenian' || ability === 'purefocus' || ability === 'genius') {
@@ -1477,7 +1482,7 @@ export class BattleTooltips {
 			if (ability === 'sandrush' && weather === 'sandstorm') {
 				speedModifiers.push(2);
 			}
-			if (['slushrush', 'icecleats'].includes(ability) && (weather === 'hail' || weather === 'snowscape' || this.battle.hasPseudoWeather('Icy Field') || this.battle.hasPseudoWeather('Frozen Dimensional Field'))) {
+			if (['slushrush', 'icecleats'].includes(ability) && (weather === 'hail' || weather === 'snowscape')) {
 				speedModifiers.push(2);
 			}
 			if (ability === 'shadowdance' && weather === 'newmoon') {
@@ -1537,7 +1542,7 @@ export class BattleTooltips {
 			stats.spa = Math.floor(stats.spa * 0.5);
 		}
 		if (clientPokemon) {
-			if (clientPokemon.volatiles['slowstart']) {
+			if (clientPokemon.volatiles['slowstart'] && !this.battle.hasPseudoWeather('Deep Earth Field')) {
 				stats.atk = Math.floor(stats.atk * 0.5);
 				speedModifiers.push(0.5);
 			}
@@ -1767,14 +1772,17 @@ export class BattleTooltips {
 			stats.def = Math.floor(stats.def * 1.3);
 			stats.spd = Math.floor(stats.spd * 1.3);
 		}
-		if (clientPokemon && this.battle.dex.modid === 'gen9rejuvenation' && !this.battle.hasPseudoWeather('Magic Room')) {
+		if (clientPokemon && (this.battle.dex.modid === 'gen9rejuvenation' || this.battle.rules['Rejuv Terrains'])) {
 			for (const ally of clientPokemon.side.active) {
-				if (!ally || ally.fainted || ally.volatiles['embargo'] || ally.getSpecies().baseSpecies !== 'Cherrim' ||
-					(ally === clientPokemon ? item : toID(ally.item)) !== 'cherrimcrest' || this.getAllyAbility(ally) !== 'Flower Gift') continue;
+				if (!ally || ally.fainted || ally.getSpecies().baseSpecies !== 'Cherrim' || this.getAllyAbility(ally) !== 'Flower Gift') continue;
+				const crest = !ally.volatiles['embargo'] && !this.battle.hasPseudoWeather('Magic Room') &&
+					(ally === clientPokemon ? item : toID(ally.item)) === 'cherrimcrest';
+				if (!crest && !this.battle.hasPseudoWeather('Flower Garden Field') && !this.battle.hasPseudoWeather('Bewitched Woods Field')) continue;
 				if (weather !== 'sunnyday' && weather !== 'desolateland') {
 					stats.atk = Math.floor(stats.atk * 1.5);
 					stats.spd = Math.floor(stats.spd * 1.5);
 				}
+				if (!crest) continue;
 				stats.def = Math.floor(stats.def * 1.5);
 				stats.spa = Math.floor(stats.spa * 1.5);
 			}
@@ -1862,7 +1870,7 @@ export class BattleTooltips {
 		if (this.battle.dex.modid === 'gen9rejuvenation') {
 			
 			//Abilities
-			if (ability === 'lunaridol' && (weather === 'hail' || weather === 'snow')) {
+			if (ability === 'lunaridol' && (weather === 'hail' || weather === 'snowscape')) {
 				stats.spa = Math.floor(stats.spa * 1.5);
 			}
 			if (ability === 'solaridol' && (weather === 'sunnyday' || weather === 'desolateland')) {
@@ -1871,29 +1879,36 @@ export class BattleTooltips {
 		}
 		if (this.battle.dex.modid === 'gen9rejuvenation' || this.battle.rules['Rejuv Terrains']) {
 			// Terrain Interactions
-			if (this.battle.hasPseudoWeather('Psychic Terrain') && ability === 'telepathy' &&
-				!this.battle.pseudoWeather.some(([name]) => name.endsWith(' Field'))) speedModifiers.push(2);
-			if (this.battle.hasPseudoWeather('Flower Garden Field') && Number(this.battle.fieldState.growth) >= 4 &&
-				ability === 'chlorophyll' && !['sunnyday', 'desolateland'].includes(weather)) speedModifiers.push(2);
+			const field = this.battle.pseudoWeather.find(([name]) => name.endsWith(' Field'))?.[0] || '';
+			if (!field && this.battle.hasPseudoWeather('Psychic Terrain') && ability === 'telepathy') speedModifiers.push(2);
+			if (field === 'Flower Garden Field' && Number(this.battle.fieldState.growth) >= 4 &&
+				ability === 'chlorophyll' && !(item === 'leafeoncrest' && species === 'Leafeon') &&
+				!['sunnyday', 'desolateland'].includes(weather)) speedModifiers.push(2);
+			if (ability === 'sandrush' && weather !== 'sandstorm' && ['Desert Field', 'Beach Field'].includes(field)) speedModifiers.push(2);
+			if (ability === 'slushrush' && !['hail', 'snowscape'].includes(weather) &&
+				['Icy Field', 'Frozen Dimensional Field', 'Snowy Mountain Field'].includes(field)) speedModifiers.push(2);
+			if (ability === 'grasspelt' && field === 'Forest Field' && !this.battle.hasPseudoWeather('Grassy Terrain')) {
+				stats.def = Math.floor(stats.def * 1.5);
+			}
 			if (this.battle.hasPseudoWeather('Deux Finalis Field') && !['raindance', 'primordialsea'].includes(this.battle.weather) &&
 				!this.battle.abilityActive(['Damp']) && ((['Dark', 'Dragon', 'Normal'] as const).some(type => this.pokemonHasType(pokemon, type)) ||
 				['aurabreak', 'darkaura', 'fairyaura', 'purifyingsalt'].includes(ability))) {
 				stats.def = Math.floor((stats.def * 5324 + 2047) / 4096);
 				stats.spd = Math.floor((stats.spd * 5324 + 2047) / 4096);
 			}
-			if (this.battle.hasPseudoWeather('Grassy Terrain') && !pokemon.status && ability === 'quickfeet') {
+			if (this.battle.hasPseudoWeather('Electric Terrain') &&
+				(ability === 'steadfast' || (!field && !pokemon.status && ability === 'quickfeet'))) {
 				speedModifiers.push(1.5);
 			}
 			if (ability === 'marvelscale' && !pokemon.status && ['Misty Terrain', 'Rainbow Field', 'Fairy Tale Field',
 				'Dragons Den Field', 'Starlight Arena Field', 'Deux Finalis Field'].some(field => this.battle.hasPseudoWeather(field))) {
 				stats.def = Math.floor(stats.def * 1.5);
 			}			
-			if ((this.battle.hasPseudoWeather('Water Surface Field') || this.battle.hasPseudoWeather('Underwater Field') ||
-				this.battle.hasPseudoWeather('Murkwater Surface Field')) && ability === 'swiftswim' && weather !== 'raindance' && weather !== 'primordialsea') {
+			const waterSurface = ['Water Surface Field', 'Murkwater Surface Field'].includes(field) && clientPokemon?.isGrounded(serverPokemon);
+			if ((waterSurface || field === 'Underwater Field') && ability === 'swiftswim' && !['raindance', 'primordialsea'].includes(weather)) {
 				speedModifiers.push(2);
 			}
-			if (ability === 'surgesurfer' && !this.battle.hasPseudoWeather('Electric Terrain') &&
-				['Water Surface Field', 'Underwater Field', 'Murkwater Surface Field', 'Short-Circuit Field'].some(field => this.battle.hasPseudoWeather(field))) {
+			if ((waterSurface || field === 'Short-Circuit Field') && ability === 'surgesurfer' && !this.battle.hasPseudoWeather('Electric Terrain')) {
 				speedModifiers.push(2);
 			}
 			if (this.battle.hasPseudoWeather('Misty Terrain') && this.pokemonHasType(pokemon, 'Fairy')) {
@@ -1903,15 +1918,11 @@ export class BattleTooltips {
 				this.pokemonHasType(pokemon, 'Ice') && weather === 'hail') {
 				stats.def = Math.floor(stats.def * 1.5)
 			}
-			if (this.battle.hasPseudoWeather('Water Surface Field') && !this.pokemonHasType(pokemon, 'Water') && !['surgesurfer', 'swiftswim'].includes(ability)) {
+			if (waterSurface && !this.pokemonHasType(pokemon, 'Water') && !['surgesurfer', 'swiftswim'].includes(ability)) {
 				speedModifiers.push(0.75)
 			}
 			if (this.battle.hasPseudoWeather('Underwater Field') && !this.pokemonHasType(pokemon, 'Water') && !['eelevate', 'steelworker', 'swiftswim'].includes(ability)) {
 				speedModifiers.push(0.5)
-			}
-			if (this.battle.hasPseudoWeather('Murkwater Surface Field') && clientPokemon?.isGrounded(serverPokemon) &&
-				!this.pokemonHasType(pokemon, 'Water') && !['surgesurfer', 'swiftswim'].includes(ability)) {
-				speedModifiers.push(0.75)
 			}
 			if (this.battle.hasPseudoWeather('Dark Crystal Cavern Field') ||
 				this.battle.hasPseudoWeather('Crystal Cavern Field') || this.battle.hasPseudoWeather('Rainbow Field')) {
@@ -2391,9 +2402,8 @@ export class BattleTooltips {
 				forMaxMove ?
 					this.getMaxMoveFromType(moveType, forMaxMove !== true && forMaxMove || undefined) : move
 			).flags['sound'];
-			if (isSound && value.abilityModify(0, 'Liquid Voice') &&
-				!(value.rejuvTerrains && this.battle.hasPseudoWeather('Icy Field'))) {
-				moveType = 'Water';
+			if (isSound && value.abilityModify(0, 'Liquid Voice')) {
+				moveType = value.rejuvTerrains && this.battle.hasPseudoWeather('Icy Field') ? 'Ice' : 'Water';
 			}
 		}
 		if (rejuv && moveType === 'Normal' && item.id.endsWith('crest')) {
@@ -2503,6 +2513,11 @@ export class BattleTooltips {
 	}
 	static getTypeAbilityWeakness(attackType: Dex.TypeName, abilityid: ID, dex: ModdedDex = Dex, strict?: boolean) {
 		if (attackType === 'Ground' && ['levitate', 'eelevate'].includes(abilityid)) return 0;
+		if (dex.modid === 'gen9rejuvenation') {
+			if (attackType === 'Ground' && ['solaridol', 'lunaridol', 'gravitycontrol'].includes(abilityid)) return 0;
+			if (attackType === 'Rock' && abilityid === 'coalfurnace') return 0;
+			if (attackType === 'Ghost' && abilityid === 'souleater') return 0;
+		}
 		if (attackType === 'Water' && abilityid === 'dryskin') return 0;
 		if (attackType === 'Fire' && abilityid === 'flashfire') return 0;
 		if (attackType === 'Electric' && abilityid === 'lightningrod' && dex.gen >= 5) return 0;
@@ -2550,7 +2565,13 @@ export class BattleTooltips {
 			'Mold Breaker', 'Teravolt', 'Turboblaze',
 		].includes(sourceAbility) ? '' : target.effectiveAbility();
 		const dex = this.battle.dex;
-		const priority = move.priority + (category === 'Status' && sourceAbility === 'Prankster' ? 1 : 0);
+		let priority = move.priority + (category === 'Status' && sourceAbility === 'Prankster' ? 1 : 0);
+		if (value?.rejuvTerrains) {
+			if (sourceAbility === 'Gale Wings' && attackType === 'Flying' && (source.hp === source.maxhp || field === 'Sky Field' ||
+				(this.battle.weather === 'deltastream' && ['Mountain Field', 'Snowy Mountain Field', 'Volcanic Top Field'].includes(field || '')))) priority++;
+			if (sourceAbility === 'Triage' && move.flags.heal) priority += 3;
+			if (move.id === 'quash' && (field === 'Dimensional Field' || field === 'Frozen Dimensional Field')) priority++;
+		}
 
 		if (hardcoreMode && (move.category === 'Status' || dex.gen < 7)) return null;
 		if (move.id === 'struggle' && dex.gen > 1) return 1;
@@ -2577,7 +2598,7 @@ export class BattleTooltips {
 
 		const groundHit = field === 'Cave Field' || (field === 'Sky Field' && (move.id === 'bonemerang' || sourceAbility === 'Long Reach'));
 		let factor = 1;
-		if (!otherFactor && (targetAbility === "Levitate" || targetAbility === "Eelevate")) {
+		if (!otherFactor && ['Levitate', 'Eelevate', 'Solar Idol', 'Lunar Idol', 'Gravity Control'].includes(targetAbility)) {
 			otherFactor = 1;
 			if (!groundHit && !target.isGrounded() && move.id !== 'thousandarrows' && !hardcoreMode) {
 				factor = 0; // Levitate acts as a type-based immunity (doesn't affect most status moves)
@@ -2633,6 +2654,7 @@ export class BattleTooltips {
 				!this.battle.abilityActive(['Cloud Nine', 'Air Lock'])) return 0;
 			for (const type of fieldTypes) {
 				if (type === 'Fire' && field === 'Infernal Field' && sourceAbility === 'Wildfire') continue;
+				if (type === 'Fire' && field === 'Frozen Dimensional Field' && targetAbility === 'Flash Fire') continue;
 				if (!BattleTooltips.getTypeAbilityWeakness(type, toID(targetAbility), dex, true)) return 0;
 			}
 			if (field === 'Frozen Dimensional Field' && targetAbility === 'Flash Fire') otherFactor = 1;
@@ -2644,9 +2666,8 @@ export class BattleTooltips {
 					if (targetItem === 'Druddigon Crest' && target.getSpecies().baseSpecies === 'Druddigon') return 0;
 				}
 			}
-			if (targetAbility === 'Coal Furnace' && (attackType === 'Rock' || fieldTypes.includes('Rock'))) return 0;
-			if (targetAbility === 'Soul Eater' && (attackType === 'Ghost' || fieldTypes.includes('Ghost') ||
-				((field === 'Dimensional Field' || field === 'Infernal Field') && (attackType === 'Dark' || fieldTypes.includes('Dark'))))) return 0;
+			if (targetAbility === 'Soul Eater' && ['Dimensional Field', 'Infernal Field'].includes(field || '') &&
+				(attackType === 'Dark' || fieldTypes.includes('Dark'))) return 0;
 			const species = target.getSpecies().id;
 			const types = [attackType, ...fieldTypes];
 			if (targetItem === 'Whiscash Crest' && species === 'whiscash' && types.includes('Grass')) return 0;
@@ -2687,7 +2708,7 @@ export class BattleTooltips {
 			if (move.flags['powder'] && targetItem === 'Safety Goggles') return 0;
 			if (move.flags['powder'] && tType.damageTaken?.['powder'] === Dex.IMMUNE) otherFactor = 0;
 			if (move.flags['powder'] && targetAbility === 'Overcoat' && dex.gen >= 6) otherFactor = 0;
-			if (move.flags['sound'] && targetAbility === 'Soundproof') otherFactor = 0;
+			if ((move.flags['sound'] || (attackType === 'Grass' && sourceAbility === 'Jungle Beat')) && targetAbility === 'Soundproof') otherFactor = 0;
 			if (move.flags['bullet'] && targetAbility === 'Bulletproof') otherFactor = 0;
 
 			// regular type effectiveness
@@ -2783,7 +2804,9 @@ export class BattleTooltips {
 		if (targetItem === 'Torterra Crest' && target.getSpecies().id === 'torterra' && factor) factor = 1 / factor;
 		if (field === 'Dragons Den Field' && targetItem === 'Amulet Coin' && inflictsStatus) return 0;
 
-		if (category !== 'Status' && attackType === 'Ground' && factor && field !== 'Cave Field' && !target.isGrounded(undefined, !!inverse || groundHit)) otherFactor = 0;
+		if (category !== 'Status' && attackType === 'Ground' && move.id !== 'thousandarrows' && factor && field !== 'Cave Field' &&
+			!target.isGrounded(undefined, !!inverse || groundHit) && !(value?.rejuvTerrains && ['Mold Breaker', 'Teravolt', 'Turboblaze'].includes(sourceAbility) &&
+				['Levitate', 'Eelevate', 'Solar Idol', 'Lunar Idol', 'Gravity Control'].includes(target.effectiveAbility()))) otherFactor = 0;
 		if (this.battle.hasPseudoWeather('Misty Terrain') && target.isGrounded() && inflictsStatus) {
 			return 0;
 		}
@@ -2807,18 +2830,26 @@ export class BattleTooltips {
 			}
 		}
 		if (targetAbility === "Comatose" && inflictsStatus) return 0;
+		if (targetAbility === 'World of Nightmares' && inflictsStatus === 'slp') return 0;
 		if (targetAbility === "Purifying Salt" && inflictsStatus) return 0;
 		if (targetAbility === "Shields Down" && target.speciesForme === 'Minior-Meteor' && inflictsStatus) return 0;
-		if (targetAbility === "Leaf Guard" && (['sunnyday', 'desolateland'].includes(this.battle.weather) || (targetItem === 'Leafeon Crest' && target.getSpecies().id === 'leafeon')) && inflictsStatus) return 0;
+		if (targetAbility === 'Leaf Guard' && inflictsStatus && (['sunnyday', 'desolateland'].includes(this.battle.weather) ||
+			(targetItem === 'Leafeon Crest' && target.getSpecies().id === 'leafeon') || field === 'Forest Field' ||
+			(field === 'Flower Garden Field' && Number(this.battle.fieldState.growth) >= 2) ||
+			(value?.rejuvTerrains && this.battle.hasPseudoWeather('Grassy Terrain')))) return 0;
 		if (targetAbility === "Sweet Veil" && inflictsStatus === 'slp') return 0;
-		if (targetAbility === "Pastel Veil" && inflictsStatus === 'psn') return 0;
+		if (value?.rejuvTerrains && inflictsStatus && (field === 'Bewitched Woods Field' || targetTypes.includes('Grass')) &&
+			(targetAbility === 'Flower Veil' || target.side.active.some(ally => ally !== target && ally?.effectiveAbility() === 'Flower Veil'))) return 0;
+		if (field !== 'Infernal Field' && targetAbility === "Pastel Veil" && inflictsStatus === 'psn') return 0;
 		if (["Water Veil", "Water Bubble", "Thermal Exchange"].includes(targetAbility) && inflictsStatus === 'brn') return 0;
 
+		if (targetAbility === 'Wonder Skin' && field === 'Rainbow Field' && category === 'Status' &&
+			move.accuracy !== true && !['Hotshot', 'Defragment', 'No Guard'].includes(sourceAbility)) return 0;
 		if (targetAbility === 'Wonder Guard' && factor < 2 && category !== 'Status') otherFactor = 0;
 		if (targetAbility === "Good as Gold" && category === 'Status') return 0;
 		if (targetAbility === "Own Tempo" && inflictsEffect === 'confusion') return 0;
 		if (sourceAbility === 'Tinted Lens' && factor < 1) otherFactor *= 2;
-		if (targetAbility === 'Sturdy' && move.ohko) otherFactor = 0;
+		if ((targetAbility === 'Sturdy' || (targetAbility === 'Stalwart' && field === 'Colosseum Field')) && move.ohko) otherFactor = 0;
 		if (targetAbility === 'Damp' && [
 			'explosion', 'mindblown', 'mistyexplosion', 'selfdestruct',
 		].includes(move.id)) otherFactor = 0;
@@ -2932,6 +2963,12 @@ export class BattleTooltips {
 			value.weatherModify(0, 'Primordial Sea');
 		}
 		value.abilityModify(0, 'No Guard');
+		if (value.rejuvTerrains) {
+			value.abilityModify(0, 'Hotshot');
+			value.abilityModify(0, 'Defragment');
+			const ability = !this.battle.hardcoreMode && target?.effectiveAbility();
+			if (ability === 'Hotshot' || ability === 'No Guard') value.set(0, ability);
+		}
 		if (!value.value) return value;
 
 		// OHKO moves don't use standard accuracy / evasion modifiers
@@ -2959,6 +2996,13 @@ export class BattleTooltips {
 
 		// Accuracy modifiers start
 
+		if (value.rejuvTerrains && this.battle.hasPseudoWeather('Beach Field') &&
+			['Inner Focus', 'Own Tempo', 'Pure Power', 'Sand Veil', 'Stalwart', 'Steadfast'].includes(pokemon.effectiveAbility(value.serverPokemon)) &&
+			!['As One (Glastrier)', 'As One (Spectrier)', 'Unnerve'].includes(target?.effectiveAbility() || '')) {
+			if (move.id === 'focusblast') value.set(90, 'Beach Field');
+			if (move.category === 'Status' && value.value > 50 && target?.effectiveAbility() === 'Wonder Skin') value.set(50, 'Wonder Skin');
+			return value;
+		}
 		let accuracyModifiers = [];
 		if (this.battle.hasPseudoWeather('Gravity')) {
 			accuracyModifiers.push(6840);
@@ -3065,6 +3109,24 @@ export class BattleTooltips {
 			if (field === 'Rocky Field' && value.tryAbility('Long Reach')) accuracyModifiers.push(3686);
 			if (field === 'Mirror Arena Field' && ['aurorabeam', 'signalbeam', 'flashcannon', 'lusterpurge', 'doomdesire', 'dazzlinggleam', 'technoblast', 'prismaticlaser', 'photongeyser'].includes(move.id)) value.set(0, field);
 			if (!value.value) return value;
+			if (!this.battle.hardcoreMode && target && !['Mold Breaker', 'Teravolt', 'Turboblaze'].includes(pokemon.effectiveAbility(value.serverPokemon))) {
+				const ability = target.effectiveAbility();
+				if (ability === 'Wonder Skin' && field === 'Rainbow Field' && move.category === 'Status') {
+					value.reset(0);
+					value.comment.push('0% (Wonder Skin)');
+					return value;
+				}
+				if (move.category === 'Status' && value.value > 50 && (ability === 'Wonder Skin' || (ability === 'Magician' && !field && this.battle.hasPseudoWeather('Psychic Terrain')))) {
+					value.set(50, ability);
+				}
+				if ((ability === 'Sand Veil' && (['Desert Field', 'Beach Field'].includes(field) || value.tryWeather('Sandstorm'))) ||
+					(ability === 'Snow Cloak' && (['Icy Field', 'Snowy Mountain Field', 'Frozen Dimensional Field'].includes(field) ||
+						value.tryWeather('Hail') || value.tryWeather('Snowscape') || (target.item === 'Glaceon Crest' &&
+						target.getSpecies().id === 'glaceon' && !target.volatiles['embargo'] && !this.battle.hasPseudoWeather('Magic Room'))))) {
+					accuracyModifiers.push(3277);
+					value.comment.push(` (0.8&times; from ${ability})`);
+				}
+			}
 		}
 
 		// Chaining modifiers
@@ -3114,6 +3176,7 @@ export class BattleTooltips {
 		const targetSemiInvulnerable = value.rejuvTerrains && target && invulnerable.some(id => target.volatiles[id]);
 		const field = value.rejuvTerrains ? this.battle.pseudoWeather.find(([name]) => name.endsWith(' Field'))?.[0] || '' : '';
 		const terrain = value.rejuvTerrains ? this.battle.pseudoWeather.find(([name]) => name.endsWith(' Terrain'))?.[0] || '' : '';
+		if (rejuv && moveType === 'Grass' && value.tryAbility('Jungle Beat')) move = {...move, flags: {...move.flags, sound: 1}};
 		if (move.id === 'terrainpulse' && moveType === '???' && field === 'New World Field') {
 			let min = Infinity;
 			let max = 0;
@@ -3138,6 +3201,13 @@ export class BattleTooltips {
 		const modifiedStats = this.calculateModifiedStats(pokemon, serverPokemon);
 
 		value.reset(move.basePower);
+		if (rejuv && move.id === 'bunrakubeatdown') {
+			if (target && value.tryAbility('World of Nightmares')) {
+				value.set(move.basePower + 15 * target.side.pokemon.filter(p => p.fainted).length, 'World of Nightmares');
+			} else {
+				value.set(move.basePower + 10 * Math.min(6, pokemon.side.pokemon.filter(p => p.fainted).length));
+			}
+		}
 		if (field || terrain) {
 			if (move.id.startsWith('hiddenpower')) move = {...move, id: toID('hiddenpower')};
 			if (move.id.startsWith('return') || move.id.startsWith('frustration')) {
@@ -3450,9 +3520,8 @@ export class BattleTooltips {
 		if (!value.value) return value;
 
 		// Other ability boosts
-		if (field !== 'Frozen Dimensional Field' && (
-			(pokemon.status === 'brn' && move.category === 'Special') || field === 'Infernal Field'
-		)) {
+		if (field !== 'Frozen Dimensional Field' && move.category === 'Special' &&
+			(pokemon.status === 'brn' || field === 'Infernal Field' || field === 'Volcanic Field')) {
 			value.abilityModify(1.5, "Flare Boost");
 		}
 		if (move.flags['punch']) {
@@ -3483,7 +3552,8 @@ export class BattleTooltips {
 		if (value.value <= technicianLimit) {
 			value.abilityModify(1.5, "Technician");
 		}
-		if (move.category === 'Physical' && (['psn', 'tox'].includes(pokemon.status) || poisonField)) {
+		if (move.category === 'Physical' && (['psn', 'tox'].includes(pokemon.status) ||
+			(poisonField && (field === 'Corrosive Mist Field' || pokemon.isGrounded(serverPokemon))))) {
 			value.abilityModify(field === 'Corrupted Cave Field' ? 2 : 1.5, 'Toxic Boost');
 		}
 		if (['Rock', 'Ground', 'Steel'].includes(moveType) && this.battle.weather === 'sandstorm') {
@@ -3498,7 +3568,9 @@ export class BattleTooltips {
 			value.abilityModify(1.3, "Tough Claws");
 		}
 		if (move.flags['sound']) {
-			value.abilityModify(['Big Top Arena Field', 'Cave Field'].includes(field) ? 1.5 : 1.3, 'Punk Rock');
+			const boosted = ['Big Top Arena Field', 'Cave Field', 'Concert Venue Field'].includes(field);
+			value.abilityModify(boosted ? 1.5 : 1.3, 'Punk Rock');
+			value.abilityModify(boosted || field === 'Forest Field' ? 1.5 : 1.3, 'Jungle Beat');
 		}
 		if (move.flags['slicing']) {
 			value.abilityModify(1.5, "Sharpness");
@@ -3529,7 +3601,7 @@ export class BattleTooltips {
 				value.abilityModify(['Sky Field', 'Mountain Field', 'Snowy Mountain Field'].includes(field) ? 1.5 : boost, 'Aerilate');
 				value.abilityModify(field === 'Dragons Den Field' ? 1.5 : 1.2, 'Dragonize');
 				value.abilityModify(field === 'Short-Circuit Field' ? 2 : fieldGalvanize ? 1.5 : 1.2, 'Galvanize');
-				if (field !== 'Glitch Field') value.abilityModify(terrain === 'Misty Terrain' ? 1.5 : boost, 'Pixilate');
+				value.abilityModify(terrain === 'Misty Terrain' ? 1.5 : boost, 'Pixilate');
 				const iceField = ['Icy Field', 'Frozen Dimensional Field', 'Snowy Mountain Field'].includes(field);
 				value.abilityModify(iceField ? 1.5 : boost, 'Refrigerate');
 				value.abilityModify(this.battle.gen > 6 ? 1.2 : 1.3, "Intoxicate");
@@ -3620,11 +3692,14 @@ export class BattleTooltips {
 				} else if (allyAbility === 'Aura Break') {
 					auraBroken = true;
 				} else if (allyAbility === 'Battery' && ally !== pokemon && move.category === 'Special') {
-					value.modify(1.3, 'Battery');
+					value.modify(!field && terrain === 'Electric Terrain' ? 1.5 : 1.3, 'Battery');
 				} else if (allyAbility === 'Power Spot' && ally !== pokemon) {
-					value.modify(1.3, 'Power Spot');
+				value.modify(['Haunted Field', 'Bewitched Woods Field', 'Blessed Field', 'Deep Earth Field', 'Deux Finalis Field'].includes(field) ||
+					(!field && terrain === 'Psychic Terrain') ? 1.5 : 1.3, 'Power Spot');
 				} else if (allyAbility === 'Steely Spirit' && moveType === 'Steel') {
-					value.modify(1.5, 'Steely Spirit');
+					value.modify(field === 'Fairy Tale Field' ? 2 : 1.5, 'Steely Spirit');
+			} else if (allyAbility === 'Victory Star' && ['Starlight Arena Field', 'New World Field'].includes(field)) {
+				value.modify(1.5, 'Victory Star');
 				}
 			}
 			for (const foe of pokemon.side.foe.active) {
@@ -3696,7 +3771,7 @@ export class BattleTooltips {
 				if (!field && ['darkpulse', 'nightdaze', 'shadowball'].includes(move.id)) value.modify(0.5, terrain);
 				if (!field && ['bleakwindstorm', 'gust', 'hurricane', 'razorwind', 'supersonicskystrike', 'twister', 'aciddownpour'].includes(move.id)) value.modify(1.3, terrain);
 			} else if (terrain === 'Psychic Terrain') {
-				if (moveType === 'Psychic' && grounded && !semiInvulnerable) {
+				if (moveType === 'Psychic' && (grounded || value.tryAbility('Solar Idol') || value.tryAbility('Lunar Idol')) && !semiInvulnerable) {
 					if (['Blessed Field', 'Glitch Field'].includes(field)) value.modify(1.5 / 1.2, terrain);
 					else if (field === 'Deep Earth Field') value.modify(1.5 / 1.3, terrain);
 					else if (field !== 'Starlight Arena Field' || (value.tryWeather() && this.battle.weather !== 'deltastream')) {
@@ -3870,22 +3945,6 @@ export class BattleTooltips {
 		if (rejuv) {
 
 			// Rejuv moves
-			if (move.id === 'bunrakubeatdown' && target) {
-				if (pokemon.ability === 'worldofnightmares') {
-					for (let i = 1; i <= 6 && i <= target.side.faintCounter; i++) {
-					if (pokemon.volatiles[`slain${i}`]) {
-						value.modify(1 + 15 * i, "Bunraku Beatdown");
-					}
-					}
-				} else {
-					for (let i = 1; i <= 6 && i <= pokemon.side.faintCounter; i++) {
-						if (pokemon.volatiles[`fallen${i}`]) {
-							value.modify(1 + 15 * i, "Bunraku Beatdown");
-						}
-					}
-				}
-			}
-
 			if (move.id === 'irritation' && target?.status) {
 				value.modify(2, move.name + ' + status');
 			}
@@ -3894,20 +3953,25 @@ export class BattleTooltips {
 					value.modify(2, 'Wake-Up Shock + Sleep');
 				}
 			}
-			if (pokemon.ability === 'execution' && target && target.hp < target.maxhp/2) {
-				value.abilityModify(2, "Execution.")
+			if (target && target.hp <= target.maxhp / 2) value.abilityModify(2, 'Execution');
+			if (moveType === 'Ice') value.abilityModify(1.5, 'Lunar Idol');
+			if (moveType === 'Fire') {
+				value.abilityModify(1.5, 'Solar Idol');
+				if (pokemon.volatiles['coalfurnace']) value.abilityModify(1.5, 'Coal Furnace');
 			}
-			if (pokemon.ability === 'lunaridol' && move.type === 'Ice') {
-				value.abilityModify(2, "Lunar Idol Boost")
-			}
-			if (pokemon.ability === 'solaridol' && move.type === 'Fire') {
-				value.abilityModify(2, "Solar Idol Boost")
-			}
-			if (pokemon.ability === 'trueshot' && move.flags.bullet) {
-				value.abilityModify(1.3, "True Shot Boost")
+			if (move.flags.bullet) value.abilityModify(1.3, 'True Shot');
+			if (['electroball', 'highjumpkick', 'jumpkick', 'rollingkick', 'doublekick', 'triplekick', 'lowkick', 'blazekick',
+				'shadowball', 'energyball', 'bulletseed', 'mudshot', 'iceball', 'megakick', 'weatherball', 'barrage', 'gunkshot',
+				'mistball', 'rockblast', 'mirrorshot', 'gyroball', 'anchorshot', 'pollenpuff', 'tropkick', 'snipeshot', 'tarshot',
+				'pyroball', 'scaleshot', 'thunderouskick', 'axekick', 'alphashot', 'stackingshot'].includes(move.id)) value.abilityModify(1.3, 'Hotshot');
+			if (value.tryAbility('Inexorable')) value.setRange(value.value, (value.maxValue || value.value) * 1.3, 'Inexorable if moving first');
+			if (value.tryAbility('Analytic')) value.setRange(value.value, (value.maxValue || value.value) * 1.3, 'Analytic if moving last');
+			if (value.tryAbility('Wildfire') && (target?.status === 'brn' || field === 'Infernal Field')) {
+				value.comment.push(' (1.5&times; damage from Wildfire)');
 			}
 		}
 		if (rejuv || field || terrain) {
+			if (field === 'Fairy Tale Field') value.abilityModify(1.5, 'Queenly Majesty');
 			if (target && ['Blessed Field', 'New World Field'].includes(field) && ['collisioncourse', 'electrodrift'].includes(move.id) &&
 				(this.getMoveEffectiveness(pokemon, move, moveType, move.category, target, value) || 0) > 1) {
 				value.modify(4 / 3, move.name);
@@ -4307,7 +4371,7 @@ export class BattleTooltips {
 				if (value.tryAbility('Illusion') && pokemon.getSpeciesForme() !== serverPokemon.speciesForme) {
 					value.modify(1.2, 'Illusion');
 				}
-				value.abilityModify(2, 'Competitive');
+				value.abilityModify(Math.min(2, 1 + 1.25 * (1 - serverPokemon.hp / serverPokemon.maxhp)), 'Competitive');
 			}
 			if (this.battle.hasPseudoWeather('Big Top Arena Field')) {
 				if (['makeitrain', 'aquastep', 'flowertrick'].includes(move.id)) value.modify(1.5, field);
@@ -4691,6 +4755,38 @@ export class BattleTooltips {
 			}
 		}
 		if (rejuv || field || terrain) {
+			if (moveType === 'Electric' && value.tryAbility('Transistor')) {
+				value.comment.push(` (${terrain === 'Electric Terrain' && !field ? 1.6 : 1.3}&times; attacking stat from Transistor)`);
+			}
+			if ((moveType === 'Fire' && ['Volcanic Field', 'Volcanic Top Field', 'Infernal Field'].includes(field) && value.tryAbility('Fire Mane')) ||
+				(moveType === 'Steel' && field === 'Factory Field' && value.tryAbility('Steelworker')) ||
+				(moveType === 'Dragon' && field === 'Dragons Den Field' && value.tryAbility("Dragon's Maw")) ||
+				(moveType === 'Rock' && ['Rocky Field', 'Mountain Field', 'Snowy Mountain Field', 'Volcanic Top Field'].includes(field) && value.tryAbility('Rocky Payload'))) {
+				value.comment.push(` (2&times; attacking stat from ${value.abilityName})`);
+			}
+			if (moveType === 'Fire' && field !== 'Frozen Dimensional Field') {
+				if (value.tryAbility('Blaze') && (serverPokemon.hp <= serverPokemon.maxhp / 3 || field === 'Volcanic Field' ||
+					field === 'Infernal Field' || (field === 'Volcanic Top Field' && pokemon.volatiles['blaze']))) {
+					value.comment.push(' (1.5&times; attacking stat from Blaze)');
+				}
+				if (pokemon.volatiles['flashfire'] && value.tryAbility('Flash Fire')) value.comment.push(' (1.5&times; attacking stat from Flash Fire)');
+			}
+			if (moveType === 'Water' && value.tryAbility('Torrent') && (serverPokemon.hp <= serverPokemon.maxhp / 3 ||
+				field === 'Underwater Field' || (field === 'Water Surface Field' && pokemon.isGrounded(serverPokemon)))) {
+				value.comment.push(' (1.5&times; attacking stat from Torrent)');
+			}
+			if (moveType === 'Grass' && value.tryAbility('Overgrow')) {
+				const growth = field === 'Flower Garden Field' ? Number(this.battle.fieldState.growth) : 0;
+				if (serverPokemon.hp <= serverPokemon.maxhp / 3 || field === 'Forest Field' || (!field && terrain === 'Grassy Terrain') ||
+					growth >= 3 || (growth === 2 && serverPokemon.hp <= serverPokemon.maxhp * 0.67)) {
+					value.comment.push(` (${growth === 5 ? 2 : growth === 4 ? 1.8 : 1.5}&times; attacking stat from Overgrow)`);
+				}
+			}
+			if (moveType === 'Bug' && value.tryAbility('Swarm') && (field === 'Forest Field' || field === 'Flower Garden Field' ||
+				serverPokemon.hp <= serverPokemon.maxhp / 3)) {
+				const growth = field === 'Flower Garden Field' ? Number(this.battle.fieldState.growth) : 0;
+				value.comment.push(` (${growth === 5 ? 2 : growth >= 3 ? 1.8 : 1.5}&times; attacking stat from Swarm)`);
+			}
 			if (
 				pokemon.terastallized && (pokemon.terastallized === move.type || pokemon.terastallized === 'Stellar') &&
 				value.value > 0 && value.value < 60 && move.priority <= 0 && !move.multihit && !(
