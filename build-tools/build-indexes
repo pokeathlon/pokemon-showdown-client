@@ -1510,11 +1510,13 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 
 		const overrideItemData = {};
 		BattleTeambuilderTable[mod].overrideItemData = overrideItemData;
+		const itemKeys = mod === 'gen9rejuvenation' ? [...overrideItemKeys, 'megaStone', 'itemUser', 'desc', 'shortDesc'] : overrideItemKeys;
 		for (const id in modData.Items) {
 			const modEntry = modDex.items.get(id);
 			const parentEntry = parentDex.items.get(id);
-			for (const key of overrideItemKeys) {
-				if (JSON.stringify(modEntry[key]) !== JSON.stringify(parentEntry[key])) {
+			for (const key of itemKeys) {
+				if (JSON.stringify(modEntry[key]) !== JSON.stringify(parentEntry[key]) ||
+					(mod === 'gen9rejuvenation' && key === 'fling' && modEntry.fling && !parentDex.data.Items[id]?.fling)) {
 					if (!overrideItemData[id]) overrideItemData[id] = {};
 					overrideItemData[id][key] = modEntry[key];
 				}

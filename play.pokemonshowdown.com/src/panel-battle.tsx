@@ -865,7 +865,8 @@ class BattlePanel extends PSRoomPanel<BattleRoom> {
 				let moveName = TL(move);
 				if (zMoveData.name.startsWith('Z-') && !moveName.startsWith('Z-')) moveName = `Z-${moveName}`;
 				const [moveType, tags] = tooltips.getMoveTypeText(move, valueTracker);
-				const tooltip = `zmove|${moveData.name}|${pokemonIndex}`;
+				const tooltip = valueTracker.itemName.startsWith('Interceptium Z') ?
+					`move|${zMoveData.name}|${pokemonIndex}` : `zmove|${moveData.name}|${pokemonIndex}`;
 				return this.renderMoveButton({
 					name: moveName,
 					cmd: `/move ${i + 1} zmove`,

@@ -1073,6 +1073,7 @@ export interface PokemonHealth {
 }
 export interface ServerPokemon extends PokemonDetails, PokemonHealth {
 	chessPiece?: string;
+	hpType?: Dex.TypeName;
 	mirrorBeamTypes?: Dex.TypeName[];
 	happiness?: number;
 	ident: string;
