@@ -3642,9 +3642,12 @@ const BattleMusicMario: { [k: string]: AnyObject } = {
 		loopend: 265390,
 	},
 };
-const BattleBackdropsRejuv: {[k: string]: string} = {
+const BattleBackdropsRejuv: { [k: string]: string } = {
 	'fx/backdrops/bg-blacksteepindoor.png': 'Rejuvenation Team',
-
+	'fx/backdrops/bg-blacksteepoutdoor.png': 'Rejuvenation Team',
+	'fx/backdrops/bg-concert4.png': 'Rejuvenation Team',
+	'fx/backdrops/bg-goldforests.png': 'Rejuvenation Team',
+	'fx/backdrops/bg-time.png': 'Rejuvenation Team',
 };
 
 export const BattleOtherAnims: AnimTable = {
