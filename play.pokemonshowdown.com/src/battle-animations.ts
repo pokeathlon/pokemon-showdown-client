@@ -3026,8 +3026,8 @@ export class PokemonSprite extends Sprite {
 		if (pokemon.terastallized) {
 			buf += ` <img src="https://play.pokeathlon.com/fx/types/Tera${pokemon.terastallized}.png" alt="Tera-${pokemon.terastallized}" style="vertical-align:text-bottom;" height="16" width="16" />`;
 		}
-		if (pokemon.item && pokemon.item.toLowerCase().includes('crest')) {
-			buf += ` <img src="https://play.pokeathlon.com/sprites/fangame-sprites/rejuvenation/misc/crest.png" alt="${pokemon.name} Crest" style="vertical-align:text-bottom;" height="16" width="16" />`;
+		if (pokemon.item && pokemon.item.toLowerCase().endsWith('crest')) {
+			buf += ` <img src="${Dex.resourcePrefix}sprites/fangame-sprites/rejuvenation/misc/crest.png" alt="Crest" style="vertical-align:text-bottom;" height="16" width="16" />`;
 		}
 
 		buf += `</strong><div class="hpbar"><div class="hptext"></div><div class="hptextborder"></div><div class="prevhp"><div class="hp"></div></div><div class="status"></div>`;
@@ -3104,6 +3104,8 @@ export class PokemonSprite extends Sprite {
 			status += '<span class="frz">FRZ</span> ';
 		} else if (pokemon.status === 'frb') {
 			status += '<span class="frb">FRB</span> ';
+		} else if (pokemon.status === 'ptr') {
+			status += '<span class="ptr">PTR</span> ';
 		}
 		if (pokemon.terastallized) {
 			status += `<img src="${Dex.fxPrefix}types/${encodeURIComponent(pokemon.terastallized)}.png" alt="${pokemon.terastallized}" class="pixelated" /> `;

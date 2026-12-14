@@ -1229,7 +1229,7 @@ export type StatNameExceptHP = 'atk' | 'def' | 'spa' | 'spd' | 'spe';
 export type TypeName = 'Normal' | 'Fighting' | 'Flying' | 'Poison' | 'Ground' | 'Rock' | 'Bug' | 'Ghost' | 'Steel' |
 	'Fire' | 'Water' | 'Grass' | 'Electric' | 'Psychic' | 'Ice' | 'Dragon' | 'Dark' | 'Fairy' | 'Stellar' | 'Crystal' | 'Nuclear' | '???' | 'Cosmic' | 'Light' | 'Sound';
 export type CategoryName = 'Physical' | 'Special' | 'Status';
-export type StatusName = 'par' | 'psn' | 'frz' | 'slp' | 'brn' | 'frb';
+export type StatusName = 'par' | 'psn' | 'frz' | 'slp' | 'brn' | 'frb' | 'ptr';
 export type BoostStatName = 'atk' | 'def' | 'spa' | 'spd' | 'spe' | 'evasion' | 'accuracy' | 'spc';
 export type GenderName = 'M' | 'F' | 'N';
 

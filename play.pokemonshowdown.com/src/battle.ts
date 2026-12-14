@@ -2219,6 +2219,9 @@ export class Battle {
 			case 'frb':
 				this.scene.resultAnim(poke, 'Already frostbit', 'neutral');
 				break;
+			case 'ptr':
+				this.scene.resultAnim(poke, 'Already petrified', 'neutral');
+				break;
 			case 'unboost':
 				this.scene.resultAnim(poke, 'Stat drop blocked', 'neutral');
 				break;
@@ -2336,6 +2339,9 @@ export class Battle {
 				this.scene.resultAnim(poke, 'Frostbit', 'frb');
 				this.scene.runStatusAnim('frb' as ID, [poke]);
 				break;
+			case 'ptr':
+				this.scene.resultAnim(poke, 'Petrified', 'ptr');
+				break;
 			default:
 				this.scene.updateStatbar(poke);
 				break;
@@ -2383,6 +2389,9 @@ export class Battle {
 				case 'frb':
 					this.scene.resultAnim(poke, 'Frostbite cured', 'good');
 					break;
+				case 'ptr':
+					this.scene.resultAnim(poke, 'Petrification cured', 'good');
+					break;
 				default:
 					poke.removeVolatile('confusion' as ID);
 					this.scene.resultAnim(poke, 'Cured', 'good');
@@ -2425,7 +2434,13 @@ export class Battle {
 			poke.itemEffect = '';
 			poke.removeVolatile('airballoon' as ID);
 			if (item.id === 'airballoon') poke.addVolatile('airballoon' as ID);
-			if (item.id.includes('crest')) poke.addVolatile('crest' as ID);
+			if (item.id.endsWith('crest')) {
+				poke.addVolatile('crest' as ID);
+				this.scene.resetStatbar(poke);
+			} else if (poke.volatiles.crest) {
+				poke.removeVolatile('crest' as ID);
+				this.scene.resetStatbar(poke);
+			}
 
 			if (effect.id) {
 				switch (effect.id) {
@@ -2455,6 +2470,10 @@ export class Battle {
 					ofpoke!.prevItem = item.name;
 					ofpoke!.prevItemEffect = 'stolen';
 					ofpoke!.addVolatile('itemremoved' as ID);
+					if (ofpoke!.volatiles.crest) {
+						ofpoke!.removeVolatile('crest' as ID);
+						this.scene.resetStatbar(ofpoke!);
+					}
 					poke.itemEffect = 'stolen';
 					this.scene.resultAnim(poke, item.name, 'neutral');
 					this.scene.resultAnim(ofpoke!, 'Item Stolen', 'bad');
@@ -2476,7 +2495,7 @@ export class Battle {
 					break;
 				}
 			} else {
-				if (item.id.includes('crest')) this.scene.resultAnim(poke, item.name, 'good');
+				if (item.id.endsWith('crest')) this.scene.resultAnim(poke, item.name, 'good');
 				switch (item.id) {
 				case 'airballoon':
 					this.scene.resultAnim(poke, 'Balloon', 'good');
@@ -2497,6 +2516,10 @@ export class Battle {
 				poke.prevItemEffect = '';
 			}
 			poke.removeVolatile('airballoon' as ID);
+			if (item.id.endsWith('crest')) {
+				poke.removeVolatile('crest' as ID);
+				this.scene.resetStatbar(poke);
+			}
 			poke.addVolatile('itemremoved' as ID);
 			if (kwArgs.eat) {
 				poke.prevItemEffect = 'eaten';
@@ -3520,7 +3543,7 @@ export class Battle {
 		// status parse
 		if (!status) {
 			output.status = '';
-		} else if (status === 'par' || status === 'brn' || status === 'slp' || status === 'frz' || status === 'tox' || status === 'frb') {
+		} else if (status === 'par' || status === 'brn' || status === 'slp' || status === 'frz' || status === 'tox' || status === 'frb' || status === 'ptr') {
 			output.status = status;
 		} else if (status === 'psn' && output.status !== 'tox') {
 			output.status = status;
