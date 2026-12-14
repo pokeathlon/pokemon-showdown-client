@@ -673,7 +673,10 @@
 				var currentlyDynamaxed = (!canDynamax && maxMoves);
 				var nearActive = this.battle.nearSide.active;
 				var pokemon = nearActive[activePos];
-				let ability = this.battle.myPokemon[pos].ability
+				const effect = this.battle.dex.modid === 'gen9rejuvenation' && (
+					this.battle.pseudoWeather.find(([name]) => name.endsWith(' Field'))?.[0] ||
+					this.battle.pseudoWeather.find(([name]) => name.endsWith(' Terrain'))?.[0]
+				);
 				for (var i = 0; i < curActive.moves.length; i++) {
 					var moveData = curActive.moves[i];
 					var move = this.battle.dex.moves.get(moveData.move);
@@ -690,474 +693,225 @@
 					let fieldMod = '';
 					if (this.battle.dex.modid === 'gen9rejuvenation') { // Rejuv buttons
 						// Terrain masks
-						if (this.battle.hasPseudoWeather('Volcanic Field')) {
-							if (move.type === 'Fire' || ['clearsmog', 'smog', 'rockslide', 'smackdown', 
-								'thousandarrows', 'infernalparade', 'continentalcrush', 'sandtomb', 'defog', 
-								'gust', 'hurricane', 'razorwind', 'supersonicskystrike', 'tailwind', 'twister', 'whirlwind',
-								'hydrovortex', 'muddywater', 'oceanicoperetta','sparklingaria','surf','waterpledge',
-								'watersport','waterspout','sludgewave', 'smokescreen', 'willowisp', 'ragingfury'].includes(move.id)) {
-								fieldMod = 'mask-fieldUp';
-							}
-							if (['Grass', 'Ice'].includes(move.type)) {
-								fieldMod = 'mask-fieldDown';
-							}
-						}
-						if (this.battle.hasPseudoWeather('Corrosive Mist Field')) {
-							if (move.type === 'Fire' || ability === 'corrosion' || move.category === 'Special' ||
-								['gravity', 'seedflare', 'defog', 'gust', 'hurricane', 'razorwind', 'supersonicskystrike', 
-								'tailwind', 'twister', 'whirlwind', 'eruption', 'explosion', 'firepledge', 'flameburst', 
-								'heatwave', 'incinerate','infernooverdrive','lavaplume','mindblown','searingshot','self-destruct',
-								'acidspray','appleacid','bubble','bubblebeam','clearsmog','smog','sparklingaria','seedflare',
-								'gust', 'hurricane', 'razorwind', 'supersonicskystrike', 'twister', 'energyball', 'acidarmor',
-								'smokescreen', 'toxic'].includes(move.id)) {
-								fieldMod = 'mask-fieldUp';
-							}
-							if (['floralhealing', 'lifedew'].includes(move.id)) {
-								fieldMod = 'mask-fieldDown';
-							}
-						}
-						if (this.battle.hasPseudoWeather('Icy Field')) {
-							if (['Ice', 'Rock'].includes(move.type) || (move.category === 'Physical' && move.flags.contact && move.priority > 0) ||
-								['bittermalice','eruption','firepledge','flameburst','heatwave','incinerate','infernooverdrive',
-								'lavaplume','magmadrift','mindblown','ragingfury','searingshot', 'bulldoze', 'earthquake', 
-								'fissure', 'magnitude', 'tectonicrage', 'defensecurl', 'lunge', 'rollout', 'steamroller'].includes(move.id)) {
-								fieldMod = 'mask-fieldUp';
-							}
-							if (move.type === 'Fire' || ['scald', 'steameruption'].includes(move.id)) {
-								fieldMod = 'mask-fieldDown';
-							}
-						}
-						if (this.battle.hasPseudoWeather('Water Surface Field')) {
-							if (['Water', 'Electric'].includes(move.type) || (ability === 'watercompaction' && move.id === 'shoreup') || (ability === 'propellertail' && move.priority > 0) ||
-								['dive', 'hydrovortex', 'muddywater', 'octazooka', 'originpulse', 'surf', 'whirlpool', 'sludgewave', 'anchorshot', 'dive', 'gravapple', 'gravity', 'aciddownpour',
-								'blizzard', 'glaciate', 'subzeroslammer', 'splash', 'wavecrash', 'lifedew', 'aciddownpour','dive', 'gravapple', 'gravity', 'aciddownpour', 'blizzard', 'glaciate', 'subzeroslammer' ].includes(move.id)) {
-								fieldMod = 'mask-fieldUp';
-							}
-							if (['Fire', 'Ground'].includes(move.type) || ['spikes', 'toxicspikes'].includes(move.id)) {
-								fieldMod = 'mask-fieldDown';
-							}
-						}
-						if (this.battle.hasPseudoWeather('Underwater Field')) {
-							if (['Water', 'Electric', 'Ground'].includes(move.type) || (ability === 'propellertail' && move.priority > 0) ||
-								['anchorshot', 'dragondarts', 'waterpulse', 'bounce', 'fly', 'dive', 'skydrop', 'aciddownpour', 'wavecrash'].includes(move.id)) {
-								fieldMod = 'mask-fieldUp';
-							}
-							if (['Fire', 'Ground'].includes(move.type) || (move.type != 'Water' && !pokemon.getTypeList(switchables[pos]).includes('Water') && move.category === 'Physical' && !['swiftswim', 'steelworker'].includes(ability)) || move.id === 'tarshot') {
-								fieldMod = 'mask-fieldDown';
-							}
-						}
-						if (this.battle.hasPseudoWeather('Murkwater Surface Field')) {
-							if (['Water', 'Poison', 'Electric'].includes(move.type) || (ability === 'watercompaction' && move.id === 'shoreup') ||
-								['whirlpool', 'blizzard', 'glaciate', 'subzeroslammer', 'mudbarrage', 'mudbomb', 'mudshot', 'mudslap', 'thuosandwaves',
-								'acidarmor', 'lifedew', 'tarshot', 'mudbarrage', 'mudbomb', 'mudshot', 'mudslap', 'thuosandwaves', 'appleacid', 'smackdown',
-								'whirlpool', 'purify'
-								].includes(move.id)) {
-								fieldMod = 'mask-fieldUp';
-							}
-							if (move.type === 'Ground' || ['spikes', 'toxicpikes'].includes(move.id)) {
-								fieldMod = 'mask-fieldDown';
-							}
-						}
-						if (this.battle.hasPseudoWeather('Dragons Den Field')) {
-							if (['Dragon', 'Fire', 'Rock'].includes(move.type) ||
-								['thousandarrows', 'smackdown', 'dragonascent', 'mistball', 'lusterpurge', 'rockclimb', 'strength', 'diamondstorm', 'matrixshot', 'powergem',
-								'earthpower', 'lavaplume', 'magmastorm', 'magmadrift', 'shelltrap', 'megakick', 'stompingtantrum', 'mistball', 'rockclimb', 'strength', 'earthquake',
-								'dragondance', 'bounce', 'fly', 'dragonrush', 'coil', 'nobleroar', 'stealthrock'
-								].includes(move.id)) {
-								fieldMod = 'mask-fieldUp';
-							}
-							if (move.type === 'Water') {
-								fieldMod = 'mask-fieldDown';
-							}
-						}
-						if (this.battle.hasPseudoWeather('Frozen Dimensional Field')) {
-							if (['Dark', 'Ice'].includes(move.type) ||
-								['fierywrath', 'freezingglare', 'lashout', 'outrage', 'ragingfury', 'rage', 'roaroftime', 'stompingtantrum', 'thrash', 'darkpulse', 'hydropump', 'muddywater', 'nightslash', 'surf', 'waterpulse', 'hyperspacehole', 'hyperspacefury',
-								'eruption', 'firepledge', 'flameburst', 'heatwave', 'incinerate', 'infernooverdrive', 'lavaplume', 'mindblown', 'ragingfury', 'searingshot', 'purify',
-								'darkpulse', 'hydropump', 'muddywater', 'nightslash', 'surf', 'waterpulse', 'darkvoid', 'dragonrage', 'rage', 'snarl', 'eruption', 'firepledge', 'flameburst', 'heatwave', 'incinerate', 'infernooverdrive', 'lavaplume', 'mindblown', 'ragingfury', 'searingshot'
-								].includes(move.id)) {
-								fieldMod = 'mask-fieldUp';
-							}
-							if (['electricterrain', 'grassyterrain', 'gravity', 'magicroom', 'mistyterrain', 'psychicterrain', 'trickroom', 'wonderroom', 'courtchange', 'teatime'].includes(move.id)) {
-								fieldMod = 'mask-fieldDown';
-							}
-						}
-						if (this.battle.hasPseudoWeather('Sky Field Field')) {
-							if (['Flying'].includes(move.type) || (ability === 'longreach') ||
-								['dive', 'twister', 'aeroblast', 'bleakwindstorm', 'dragonascent', 'dragondarts','esperwing', 'fairywind', 'flyingpress', 'gravapple', 'icywind', 'ominouswind', 'dive', 'twister',
-								'razorwind', 'silverwind', 'skyuppercut', 'steelwing', 'thunder', 'thunderbolt', 'thundershock', 'sandsearstorm', 'springtidestorm', 'windboltstorm', 'gravapple', 'gravity', 'ingrain', 'smackdown', 'thousandarrows',
-								'bounce', 'fly', 'razorwind', 'skyattack', 'hurricane', 'thunder'
-								].includes(move.id)) {
-								fieldMod = 'mask-fieldUp';
-							}
-							if (['spikes', 'toxicspikes', 'bulldoze', 'dig', 'earthquake', 'magnitude', 'rototiller', 'stickyweb'].includes(move.id)) {
-								fieldMod = 'mask-fieldDown';
-							}
-						}
-						if (this.battle.hasPseudoWeather('Infernal Field')) {
-							if (['Dark', 'Fire', 'Ground', 'Rock', 'Steel'].includes(move.type) ||
-								['blastburn', 'infernalparade', 'inferno', 'infernooverdrive', 'precipiceblades', 'ragingfury', 'punishment', 'smog', 'dreameater', 'glaciate', 'judgement', 'originpulse', 'purify',
-								'darkvoid', 'inferno', 'willowisp', 'nastyplot', 'stealthrock', 'aurasphere', 'frustration', 'spiritbreak', 'glaciate', 'judgement', 'originpulse', 'purify'
-								].includes(move.id)) {
-								fieldMod = 'mask-fieldUp';
-							}
-							if (['Fairy', 'Water'].includes(move.type) && move.id != 'spiritbreak') {
-								fieldMod = 'mask-fieldDown';
-							}
-						}
-						if (this.battle.hasPseudoWeather('Dark Crystal Cavern Field')) {
-							if (['prismaticlaser', 'blackholeeclipse', 'darkpulse', 'nightdaze', 'nightslash', 'menacingmoonrazemaelstrom', 'shadowball', 'shadowbone', 'shadowclaw', 'shadowforce', 'shadowpunch', 'shadowsneak', 'lightthatburnsthesky',
-								'darkvoid', 'flash'
-								].includes(move.id)) {
-								fieldMod = 'mask-fieldUp';
-							}
-							if (['solarblade', 'solarbeam'].includes(move.id)) {
-								fieldMod = 'mask-fieldDown';
-							}
-						}
-						if (this.battle.hasPseudoWeather('Rainbow Field')) {
-							if ((move.type === 'Normal' && move.category === 'Special') ||
-								['aurorabeam', 'dazzlinggleam', 'dragonpulse', 'firepledge', 'fleurcannon', 'grasspledge', 'heartstamp', 'hiddenpower', 'judgement', 'mirrorbeam', 'mistball', 'moonblast', 'mysticalfire',
-								'oceanicoperetta', 'prismaticlaser', 'relicsong', 'sacredfire', 'secretpower', 'silverwind', 'solarbeam', 'solarblade', 'sparklingaria', 'triattack', 'twinkletackle', 'waterpledge',
-								'weatherball', 'zenheadbutt', 'lightthatburnsthesky', 'sonicboom', 'cosmicpower', 'lifedew', 'meditate'
-								].includes(move.id)) {
-								fieldMod = 'mask-fieldUp';
-							}
-							if (['darkpulse', 'neverendingnightmare', 'nightdaze', 'shadowball', 'nightmare'].includes(move.id)) {
-								fieldMod = 'mask-fieldDown';
-							}
-						}
-						if (this.battle.hasPseudoWeather('Crystal Cavern Field')) {
-							if ((['Rock', 'Dragon'].includes(move.type)) ||
-								['judgement', 'multiattack', 'prismaticlaser', 'rockclimb', 'strength', 'ancientpower', 'diamondstorm', 'lusterpurge', 'powergem', 'rocksmash', 'rocktomb',
-								'aurorabeam', 'dazzlinggleam', 'doomdesire', 'flashcannon', 'menacingmoonrazemaelstrom', 'mirrorbeam', 'mirrorshot', 'moongeistbeam', 'photongeyser', 'signalbeam', 'technoblast',
-								'bulldoze', 'earthquake', 'fissure', 'magnitude', 'judgement', 'multiattack', 'prismaticlaser', 'rockclimb', 'strength', 'rockpolish', 'stealthrock',
-								'darkpulse', 'darkvoide', 'lightthatburnsthesky', 'nightdaze', 'bulldoze', 'earthquake', 'fissure', 'magnitude', 'tectonicrage'
-								].includes(move.id)) {
-								fieldMod = 'mask-fieldUp';
-							}
-						}
-						if (this.battle.hasPseudoWeather('Blessed Field')) {
-							if ((['Normal', 'Fairy'].includes(move.type) && move.category === 'Special') || (['Dragon', 'Psychic'].includes(move.type)) ||
-								['aeroblast', 'behemothblade', 'behemothbash', 'crushgrip', 'diamondstorm', 'dragonascent','doomdesire', 'dynamaxcannon', 'eternabeam', 'fleurcannon', 'genesissupernova', 'hyperspacehole',
-								'landswrath', 'lusterpurge', 'menacingmoonrazemaelstrom', 'mistball', 'moongeistbeam', 'multipulse','originpulse', 'precipiceblades', 'prismaticlaser', 'psychoboost', 'psystrike', 'relicsong',
-								'roaroftime', 'searingsunrazesmash', 'secretsword', 'spacialrend', 'sunsteelstrike', 'extremespeed', 'judgemenet', 'sacredfire', 'mysticalfire', 'magicalleaf', 'ancientpower', 'sacredsword', 'return',
-								'ominouswind', 'phantomforce', 'shadowforce', 'spectralscream', 'lightthatburnsthesky', 'cosmicpower', 'lifedew', 'miracleeye', 'curse'
-								].includes(move.id)) {
-								fieldMod = 'mask-fieldUp';
-							}
-							if ((move.type === 'Dark' && move.category === 'Special') || move.type === 'Ghost') {
-								fieldMod = 'mask-fieldDown';
-							}
-						}
-						if (this.battle.hasPseudoWeather('Fairy Tale Field')) {
-							if ((ability === 'queenlymajesty') || (['Dragon', 'Steel', 'Fairy', 'Fire'].includes(move.type)) ||
-								['drainingkiss', 'mistball', 'airslash', 'aquacutter', 'behemothblade', 'ceaselessedge', 'leafblade', 'nightslash', 'psychocut', 'razorshell', 'smartstrike', 'solarblade', 
-								'stoneaxe', 'ancientpower', 'behemothbash', 'fleurcannon', 'magiicalleaf', 'menacingmoonrazemaelstrom', 'moongeistbeam', 'mysticalfire', 'oceanicoperetta', 'relicsong', 'sparklingaria',
-								'acidarmor', 'craftyshield', 'flowershield', 'cut', 'sacredsword', 'secretsword', 'slash', 'miracleeye', 'nobleroar', 'strangestream', 'swordsdance', 'healingwish', 'kingsshield', 'sweetkiss', 'forestscurse'
-								].includes(move.id)) {
-								fieldMod = 'mask-fieldUp';
-							}
-						}
-						if (this.battle.hasPseudoWeather('Starlight Arena Field')) {
-							if ((['Dark', 'Psychic', 'Fairy'].includes(move.type)) ||
-								['doomdesire', 'blackholeeclypse', 'cometpunch', 'dracometeor', 'hyperspacefury', 'hyperspacehole', 'lightthatburnsthesky', 'menacingmoonrazemaelstrom', 'meteorassault', 'meteormash', 'moongeistbeam', 'spacialrend', 'searingsunrazesmash', 'sunsteelstrike', 'swift',
-								'aurorabeam', 'dazzlinggleam', 'flashcannon', 'lusterpurge', 'mirrorbeam', 'mirrorshot', 'moonblast', 'nightdaze', 'nightslash', 'photongeyser', 'prismaticlaser', 'signalbeam', 'technoblast', 'solarbeam', 'solarblade', 'cosmicpower', 'flash', 'geomancy', 'meteorbeam', 'healingwish', 'lunardance'
-								].includes(move.id)) {
-								fieldMod = 'mask-fieldUp';
-							}
-						}
-						if (this.battle.hasPseudoWeather('New World Field')) {
-							if (['Dark'].includes(move.type) ||
-								['ancientpower', 'blackholeeclipse', 'cometpunch', 'dracometeor', 'futuresight', 'hyperspacefury', 'hyperspacehole', 'lightthatburnsthesky', 'meteormash', 'moonblast', 'spacialrend', 'swift', 'vacuumwave', 'doomdesire',
-								'aeroblast', 'aurorabeam', 'blueflare', 'boltstrike', 'continentalcrush', 'coreenforcer', 'crushgrip', 'dazzlinggleam', 'diamondstorm', 'dragonascent', 'earthpower', 'eruption', 'flashcannon', 'fleurcannon', 'freezeshock', 'fusionbolt', 'fusionflare', 'genesissupernova', 'iceburn', 'judgment', 
-								'landswrath', 'lusterpurge', 'magmastorm', 'menacingmoonrazemaelstrom', 'mindblown', 'mirrorbeam', 'mirrorshot', 'mistball', 'moongeistbeam', 'multiattack', 'oblivionwing', 'originpulse', 'photongeyser', 'plasmafists', 'powergem', 'precipiceblades', 'prismaticlaser', 'psychoboost', 'psystrike', 
-								'relicsong', 'roaroftime', 'sacredfire', 'sacredsword', 'searingshot', 'searingsunrazesmash', 'secretsword', 'seedflare', 'shadowforce', 'signalbeam', 'soulstealing7starstrike', 'spectralthief', 'steameruption', 'sunsteelstrike', 'technoblast', 'thousandarrows', 'thousandwaves', 'vcreate',
-								'cosmicpower', 'darkvoid', 'flash', 'lunardance', 'meteorbeam', 'doomdesire', 'geomancy', 'gravity'
-								].includes(move.id)) {
-								fieldMod = 'mask-fieldUp';
-							}
-							if (['bulldoze', 'magnitude', 'earthquake', 'fissure'].includes(move.id)) {
-								fieldMod = 'mask-fieldDown';
-							}
-						}
-						if (this.battle.hasPseudoWeather('Dimensional Field')) {
-							if (['Dark', 'Shadow', 'Ghost'].includes(move.type) ||
-								['dynamaxcannon', 'eternabeam', 'hyperspacefury', 'hyperspacehole', 'roaroftime', 'shadowforce', 'spacialrend', 'fierywrath', 'freezingglare', 'lashout', 'outrage', 'ragingfury', 'stompingtantrum', 'thrash',
-								'darkpulse', 'nightdaze', 'darkvoid', 'dragonrage', 'embargo', 'quash', 'rage', 'healblock', 'obstruct', 'freezeshock', 'glaciate', 'iceburn', 'seedflare', 'blizzard', 'coldtruth', 'sheercold', 'precipiceblades', 'purify', 'seedflare'
-								].includes(move.id)) {
-								fieldMod = 'mask-fieldUp';
-							}
-							if (move.type === 'Fairy' || (['bounce', 'dig', 'fly', 'luckychant','teatime'].includes(move.id))) {
-								fieldMod = 'mask-fieldDown';
-							}
-						}
-						if (this.battle.hasPseudoWeather('Haunted Field')) {
-							if (['Ghost'].includes(move.type) ||
-								['firespin', 'flameburst', 'flamecharge', 'inferno', 'astonish', 'boneclub', 'bonerush', 'bonemerang', 'shadowbone', 'judgement', 'originpulse', 'purify', 'sacredfire', 'dazzlinggleam',
-								'bittermalice', 'scaryface', 'hypnosis', 'willowisp', 'lick', 'magicpowder', 'nightshade', 'ominouswind', 'nightmare', 'spite', 'phantomforce', 'shadowforce', 'firespin', 'flameburst', 'flamecharge', 'inferno',
-								'judgement', 'originpulse', 'purify', 'sacredfire', 'dazzlinggleam', 'flash'
-								].includes(move.id)) {
-								fieldMod = 'mask-fieldUp';
-							}
-						}
-						if (this.battle.hasPseudoWeather('Bewitched Woods Field')) {
-							if (['Fairy', 'Grass', 'Dark'].includes(move.type) ||
-								['aurorabeam', 'bubblebeam', 'chargebeam', 'flashcannon', 'hyperbeam', 'icebeam', 'magicalleaf', 'mirrorbeam', 'psybeam', 'signalbeam', 'hex', 'mysticalfire', 'spiritbreak', 'darkpulse', 'moonblast', 'nightdaze',
-								'grasswhistle', 'poisonpowder', 'sleeppowder', 'stunspore', 'magicpowder', 'strengthsap', 'forestscurse', 'purify'
-								].includes(move.id)) {
-								fieldMod = 'mask-fieldUp';
-							}
-						}
-						if (this.battle.hasPseudoWeather('Chess Board Field')) {
-							if ((ability === 'queenlymajesty') ||
-								['ancientpower', 'continentalcrush', 'psychic', 'rockthrow', 'secretpower', 'shatteredpsyche', 'strength', 'barrage', 'defeatist', 'klutz', 'oblivious', 'simple', 'unaware', 'fakeout', 'feint', 'feintattack', 'firstimpression', 'shadowsneak', 'smartstrike', 'suckerpunch',
-								'outrage', 'thrash', 'stompingtantrum', 'calmmind', 'falsesurrender', 'nastyplot', 'noretreat', 'obstruct'
-								].includes(move.id)) {
-								fieldMod = 'mask-fieldUp';
-							}
-						}
-						if (this.battle.hasPseudoWeather('Big Top Arena Field')) {
-							if (['guts', 'hugepower', 'purepower', 'sheerforce'].includes(ability) ||
-								['blazekick', 'bodyslam', 'bounce', 'brutalswing', 'bulldoze', 'continentalcrush', 'crabhammer', 'doubleironbash', 'dragonhammer', 'dragonrush', 'dualchop', 'earthquake', 
-								'gigaimpact', 'gravapple', 'headlongrush', 'heatcrash', 'heavyslam', 'highhorsepower', 'icehammer', 'iciclecrash', 'irontail', 'magnitude', 'meteormash', 'pound', 'skydrop', 'slam', 'smackdown', 'stomp', 
-								'stompingtantrum', 'strength', 'woodhammer', 'payday', 'acrobatics', 'fly', 'firelash', 'powerwhip', 'vinewhip', 'fierydance', 'petaldance', 'revelationdance',
-								'firstimpression', 'drumbeating', 'aquabatics', 'bellydrum', 'clangoroussoul', 'dragondance', 'featherdance', 'swordsdance', 'quiverdance', 'victorydance', 'sing', 'spotlight'
-								].includes(move.id)) {
-								fieldMod = 'mask-fieldUp';
-							}
-						}
-						if (this.battle.hasPseudoWeather('Factory Field')) {
-							if (move.type === 'Electric' ||
-								['doubleironbash', 'flashcannon', 'geargrind', 'gyroball', 'magnetbomb', 'steamroller', 'superumdsequence', 'technoblast', 'autotomize', 'irondefense', 'metalsound', 'shiftgear', 'gearup', 'steelbeam',
-								'bulldoze', 'fissure', 'earthquake', 'explosion', 'magnitude', 'selfdestruct', 'superumdmove', 'tectonicrage', 'lightthatburnsthesky', 'aurawheel', 'discharge', 'gigavolthavoc', 'overdrive'
-								].includes(move.id)) {
-								fieldMod = 'mask-fieldUp';
-							}
-						}
-						if (this.battle.hasPseudoWeather('Factory Field')) {
-							if (move.type === 'Electric' ||
-								['geargrind', 'gyroball', 'hydrovortex', 'magnetbomb', 'muddywater', 'surf', 'flashcannon', 'superumdmove', 'dazzlinggleam', 'darkpulse', 'nightdaze', 'nightslash', 'phantomforce', 'shadowball', 'shadowbone', 'shadowclaw', 'shadowforce', 'shadowpunch', 'shadowsneak', 'aurawheel', 'chargebeam', 'discharge', 'gigavolthavoc', 'iondeluge', 'overdrive', 'paraboliccharge', 'superumdmove', 'wildcharge',
-								'lightthatburnsthesky', 'steelbeam', 'flashcannon', 'metalsound', 'zapcannon'
-								].includes(move.id)) {
-								fieldMod = 'mask-fieldUp';
-							}
-						}
-						if (this.battle.hasPseudoWeather('Glitch Field')) {
-							if (['Psychic', 'Dragon'].includes(move.type) ||
-								['blizzard', 'metronome', 'rage', 'explosion', 'selfdestruct', 'hyperbeam', 'gigaimpact'
-								].includes(move.id)) {
-								fieldMod = 'mask-fieldUp';
-							}
-							if (['roar', 'whirlwind'].includes(move.id)) {
-								fieldMod = 'mask-fieldDown';
-							}
-						}
-						if (this.battle.hasPseudoWeather('Mirror Arena Field')) {
-							if (['aurorabeam', 'signalbeam', 'flashcannon', 'lusterpurge', 'doomdesire', 'dazzlinggleam', 'technoblast', 'prismaticlaser', 'photongeyser', 'mirrorshot', 'flash', 'doubleteam', 'mirrorcoat', 'mirrormove',
-								'earthquake', 'bulldoze', 'boomburst', 'hypervoice', 'magnitude', 'tectonicrage', 'reflect', 'lightscreen', 'auroraveil'
-								].includes(move.id)) {
-								fieldMod = 'mask-fieldUp';
-							}
-						}
-						if (this.battle.hasPseudoWeather('Flower Garden Field')) {
-							if (['Grass', 'Fire', 'Bug'].includes(move.type) ||
-								['fleurcannon', 'petalblizzard', 'petaldance', 'bloomdoom', 'flowershield', 'grassyterrain', 'growth', 'ingrain', 'raindance', 'rototiller', 'sunnyday', 'watersport',
-								'cut', 'xscissor', 'eruption', 'firepledge', 'flameburst', 'heatwave', 'infernooverdrive', 'lavaplume', 'mindblown', 'searingshot', 'aciddownpour', 'rototiller', 'flowershield',
-								'poiwonpowder', 'sleeppowder', 'stunspore', 'powder'
-								].includes(move.id)) {
-								fieldMod = 'mask-fieldUp';
-							}
-						}
-						if (this.battle.hasPseudoWeather('Corrupted Cave Field')) {
-							if (['Poison', 'Grass', 'Rock'].includes(move.type) || ability === 'corrosion' ||
-								['seedflare', 'solarbeam', 'solarblade', 'blastburn', 'eruption', 'heatwave', 'infernooverdrive', 'lavaplume', 'appleacid', 'diamondstorm', 'rockslide', 'rocktomb', 'smackdown', 'stoneedge', 'gunkshot', 'sludgewave',
-								'tarshot', 'toxicthread', 'stealthrock', 'purify'
-								].includes(move.id)) {
-								fieldMod = 'mask-fieldUp';
-							}
-							if (move.type === 'Fairy' || (move.type === 'Flying' && !move.flags.contact)) {
-								fieldMod = 'mask-fieldDown';
-							}
-						}
-						if (this.battle.hasPseudoWeather('Colosseum Field')) {
-							if (['beatup', 'fellstinger', 'payday', 'pursuit', 'reversal', 'beatup', 'fellstinger', 'payday', 'pursuit', 'reversal', 
-								'bonerush', 'boneclub', 'bonemerang', 'brutalswing', 'bulletpunch', 'clangingscales', 'electroweb', 'firstimpression', 'leafblade', 'meteorassault', 'meteormash', 
-								'nightslash', 'payback', 'punishment', 'psychocut', 'sacredsword', 'secretsword', 'smackdown', 'smartstrike', 'steamroller', 'submission', 'vinewhip',
-								'anchorshot', 'crabhammer', 'dragonhammer', 'drillpeck', 'drillrun', 'firelash', 'icehammer', 'iciclespear', 'powerwhip', 'shadowbone', 'spiritshackle', 'stormthrow', 'suckerpunch', 'throatchop', 'woodhammer',
-								'firstimpression', 'flatter', 'howl', 'noretreat', 'roar', 'swagger', 'swordsdance', 'spikyshield'
-								].includes(move.id)) {
-								fieldMod = 'mask-fieldUp';
-							}
-							if (['batonpass', 'encore', 'whirlwind'].includes(move.id) || (move.forceSwitch && move.category === 'Status')) {
-								fieldMod = 'mask-fieldDown';
-							}
-						}
-						if (this.battle.hasPseudoWeather('Concert Venue Field')) {
-							if (move.flags.sound ||
-								['acid', 'acidspray', 'circlethrow', 'dragontail', 'drumbeating', 'fakeout', 'firstimpression', 'rollout', 'rage', 'thrash', 'frustration', 'outrage', 'stompingtantrum',
-								'acidarmor', 'clangoroussoul', 'growl', 'metalsound', 'howl', 'roar', 'screech', 'sing', 'workup', 'magnitude', 'feverpitch', 'spitup', 'heatcrash', 'heavyslam', 'electroball', 'furycutter', 'trumpcard',
-								'grassknot', 'lowkick', 'reversal', 'flail', 'crushgrip', 'dragonenergy', 'eruption', 'waterspout', 'bloomdoom', 'hardpress', 'pikapapow', 'veeveevolley', 'wringout', 'return', 'frustration', 'gyroball', 'fling', 'naturalgift', 'partingshot',
-								'aquabatics', 'dragondance', 'drumbeating', 'featherdance', 'fierydance', 'firstimpression', 'petaldance', 'quiverdance', 'revelationdance', 'rollout', 'swagger', 'swordsdance', 'workup', 'focusenergy', 'followme', 'laserfocus', 'luckychant', 'spotlight',
-								'explosion', 'selfdestruct'
-								].includes(move.id)) {
-								fieldMod = 'mask-fieldUp';
-							}
-							if (['babydolleyes', 'embargo', 'playnice', 'quash', 'knockoff', 'quash', 'slackoff', 'throatchop', 'tickle', 'yawn', 'sheercold', 'coldtruth'].includes(move.id)) {
-								fieldMod = 'mask-fieldDown';
-							}
-						}
-						if (this.battle.hasPseudoWeather('Back Alley Field')) {
-							if (['Bug', 'Poison'].includes(move.type) || (move.type === 'Dark' && move.category === 'Physical') ||
-								['firstimpression', 'beatup', 'payday', 'shadowsneak', 'smog', 'spectralthief', 'steamroller', 'technoblast',
-								'aerialace', 'aircutter', 'airslash', 'aquacutter', 'behemothblade', 'ceaselessedge', 'crosspoison', 'cut', 'furycutter', 'hexingslash', 'leafblade', 'nightslash', 'psychocut', 'razorleaf', 'razorshell', 'sacredsword', 'slashandburn', 'solarblade', 'slash', 'stoneaxe', 'xscissor',
-								'branchpoke', 'drillpeck', 'drillrun', 'falsesurrender', 'fellstinger', 'furyattack', 'gildedarrow', 'gildedhelix', 'glaciallance', 'hornattack', 'hornleech', 'megahorn', 'needlearm', 'peck', 'pinmissile', 'pluck', 'poisonjab', 'poisonsting', 'quicksilverspear', 'twineedle', 'smartstrike',
-								'boomburst', 'echoedvoice', 'hypervoice', 'uproar', 'covet', 'thief', 'corrosivegas', 'faketears', 'nastyplot', 'poisongas', 'smog', 'smokescreen', 'snarl', 'switcheroo', 'trick', 'zconversion', 'pursuit', 'vileassault', 'leechseed', 'ingrain', 'aquaring', 'strengthsap'
-								].includes(move.id)) {
-								fieldMod = 'mask-fieldUp';
-							}
-							if (move.type === 'Fairy') {
-								fieldMod = 'mask-fieldDown';
-							}
-						}
-						if (this.battle.hasPseudoWeather('City Field')) {
-							if (['Bug', 'Poison', 'Steel'].includes(move.type) || (move.type === 'Normal' && move.category === 'Physical') ||
-								['firstimpression', 'beatup', 'payday', 'shadowsneak', 'smog', 'spectralthief', 'steamroller', 'technoblast', 'covet', 'pursuit', 'thief', 'autotomize', 'corrosivegas', 'poisongas', 'smog', 'shiftgear', 'smokescreen', 'workup', 'celebrate', 'conversion', 'happyhour', 'recycle'
-								].includes(move.id)) {
-								fieldMod = 'mask-fieldUp';
-							}
-							if (move.type === 'Fairy') {
-								fieldMod = 'mask-fieldDown';
-							}
-						}
-						if (this.battle.hasPseudoWeather('Swamp Field')) {
-							if (['Bug', 'Water', 'Grass'].includes(move.type) ||
-								['smackdown', 'thousandarrows', 'brine', 'gunkshot', 'hydrovortex', 'mudbarrage', 'mudbomb', 'mudshot', 'mudslap', 'muddywater', 'savagespinout', 'sludgewave',
-								'poisonpowder', 'sleeppowder', 'stunspore', 'attackorder', 'strengthsap', 'stringshot', 'leechseed', 'infestation', 'snaptrap', 'spiderweb'
-								].includes(move.id)) {
-								fieldMod = 'mask-fieldUp';
-							}
-							if (move.type === 'Fire' || ['bulldoze', 'earthquake', 'magnitude', 'explosion', 'mindblown', 'selfdestruct'].includes(move.id)) {
-								fieldMod = 'mask-fieldDown';
-							}
-						}
-						if (this.battle.hasPseudoWeather('Corrosive Field')) {
-							if (ability === 'corrosion' ||
-								['acid', 'acidspray', 'grassknot', 'snaptrap', 'appleacid', 'mudbomb', 'mudslap', 'mudshot', 'muddywater', 'smackdown', 'thousandarrows', 'whirlpool', 'seedflare',
-								'acidarmor', 'floralhealing', 'poisonpowder', 'sleeppowder', 'stunspore', 'toxic', 'toxicspikes', 'purify'
-								].includes(move.id)) {
-								fieldMod = 'mask-fieldUp';
-							}
-						}
-						if (this.battle.hasPseudoWeather('Desert Field')) {
-							if (['burnup', 'dig', 'needlearm', 'heatwave', 'pinmissile', 'sandtomb', 'sandsearstorm', 'scald', 'scorchingsands', 'searingsunrazesmash', 'solarbeam', 'solarblade', 'steameruption', 'thousandwaves', 'bonemerang', 'boneclub', 'bonerush', 'shadowbone',
-								'sandattack', 'shoreup'
-								].includes(move.id)) {
-								fieldMod = 'mask-fieldUp';
-							}
-							if ((move.type === 'Water' && !['scald', 'steameruption'].includes(move.id)) || move.type === 'Electric' || ['aquaring', 'lifedew', 'soak'].includes(move.id)) {
-								fieldMod = 'mask-fieldDown';
-							}
-						}
-						if (this.battle.hasPseudoWeather('Rocky Field')) {
-							if (['Rock'].includes(move.type) ||
-								['accelerock', 'bulldoze', 'earthquake', 'magnitude', 'rockclimb', 'strength', 'rocksmash', 'rockpolish', 'stealthrock'
-								].includes(move.id)) {
-								fieldMod = 'mask-fieldUp';
-							}
-						}
-						if (this.battle.hasPseudoWeather('Forest Field')) {
-							if (['Grass'].includes(move.type) || (move.type === 'Bug' && move.category === 'Special') ||
-								['aircutter', 'airslash', 'breakingswipe', 'furycutter', 'galestrike', 'psychocut', 'slash', 'cut', 'attackorder', 'electroweb', 'gravapple', 'defendorder', 'forestscurse', 'healorder', 'strengthsap', 'stickyweb'
-								].includes(move.id)) {
-								fieldMod = 'mask-fieldUp';
-							}
-							if (['surf', 'muddywater'].includes(move.id)) {
-								fieldMod = 'mask-fieldDown';
-							}
-						}
-						if (this.battle.hasPseudoWeather('Volcanic Top Field')) {
-							if (['Fire', 'Flying', 'Rock'].includes(move.type) ||
-								['clearsmog', 'gust', 'icywind', 'ominouswind', 'precipiceblades', 'razorwind', 'silverwind', 'smog', 'twister', 'thunder', 'infernalparade', 'scald', 'steameruption', 'eruption', 'heatwave', 
-								'lavaplume', 'magmadrift', 'magmastorm', 'bounce', 'fly', 'blizzard', 'glaciate', 'subzeroslammer', 'poisongas', 'smokescreen', 'clearsmog', 'gust', 'icywind', 'ominouswind', 'precipiceblades', 'razorwind', 'silverwind', 'smog', 'twister', 'dig', 'dive', 'eggbomb', 'explosion', 'magnetbomb', 'seismictoss', 'selfdestruct',
-								'bulldoze', 'earthquake', 'earthpower', 'eruption', 'feverpitch', 'lavaplume', 'magmadrift', 'magnitude', 'precipiceblades'
-								].includes(move.id)) {
-								fieldMod = 'mask-fieldUp';
-							}
-							if (move.type === 'Ice' || (move.type === 'Water' && !['surf', 'muddywater'].includes(move.id)) || ['hydropump', 'hydrovortex', 'muddywater', 'oceanicoperetta', 'sparklingaria', 'surf', 'waterpledge', 'waterspout', 'watersport'].includes(move.id)) {
-								fieldMod = 'mask-fieldDown';
-							}
-						}
-						if (this.battle.hasPseudoWeather('Wasteland Field')) {
-							if ( ability === 'corrosion' ||
-								['spitup', 'mudbomb', 'mudshot', 'mudslap', 'powerwhip', 'vinewhip', 'gunkshot', 'octazooka', 'sludge', 'sludgebomb', 'sludgewave', 'spikes', 'toxicspikes', 'stealthrock', 'stickyweb', 'octazooka', 'aciddownpour', 'gunkshot', 'sludge', 'sludgebomb', 'sludgewave', 'direclaw', 'swallow'
-								].includes(move.id)) {
-								fieldMod = 'mask-fieldUp';
-							}
-							if (['bulldoze', 'earthquake', 'magnitude'].includes(move.id)) {
-								fieldMod = 'mask-fieldDown';
-							}
-						}
-						if (this.battle.hasPseudoWeather('Beach Field')) {
-							if (['Flying'].includes(move.type) || 
-								['mudbomb', 'mudshot', 'mudslap', 'sandtomb', 'strength', 'brine', 'clangoroussoulblaze', 'crabhammer', 'hiddenpower', 'landswrath', 'muddywater', 'razorshell', 'sandsearstorm', 'scorchingsands', 'shellsidearm', 'shelltrap', 'smellingsalts', 'surf', 
-								'thousandwaves', 'wavecrash', 'aurasphere', 'focusblast', 'focuspunch', 'storedpower', 'zenehadbutt', 'psychic', 'calmmind', 'focusblast', 'kinesis', 'sandattack', 'meditate', 'focusenergy', 'psychup', 'shoreup', 'firespin', 'leaftornado', 'razorwind', 'twister', 'whirlpool'
-								].includes(move.id)) {
-								fieldMod = 'mask-fieldUp';
-							}
-							if (['bulldoze', 'earthquake', 'magnitude'].includes(move.id)) {
-								fieldMod = 'mask-fieldDown';
-							}
-						}
-						if (this.battle.hasPseudoWeather('Cave Field')) {
-							if (['Rock', 'Ground'].includes(move.type) || move.flags.sound || (move.type === 'Flying' && !move.flags.contact) || 
-								['diamondstorm', 'powergem', 'aciddownpour', 'sludgewave', 'blizzard', 'subzeroslammer', 'devastatingdrake', 'dracometeor', 'rocktomb', 'eruption', 'feverpitch', 'fusionflare', 'heatwave', 'lavaplume', 'magmadrift', 'overheat', 'fly', 'bounce', 'gravity', 'dragonpulse', 'stealthrock'
-								].includes(move.id)) {
-								fieldMod = 'mask-fieldUp';
-							}
-							if (['skydrop'].includes(move.id)) {
-								fieldMod = 'mask-fieldDown';
-							}
-						}
-						if (this.battle.hasPseudoWeather('Mountain Field')) {
-							if (['Flying', 'Rock'].includes(move.type) || ability === 'longreach' || 
-								['avalanche', 'thunder', 'eruption', 'circlethrow', 'stormthrow', 'vitalthrow', 'fairywind', 'icywind', 'mountaingale', 'ominouswind', 'razorwind', 'silverwind', 'twister', 'hypervoice', 'thunder',
-								'fairywind', 'gust', 'icywind', 'ominouswind', 'razorwind', 'silverwind', 'twister', 'bounce', 'fly', 'blizzard', 'glaciate', 'mountaingale', 'subzeroslammer', 'eruption', 'infernooverdrive', 'lavaplume', 'magmadrift'
-								].includes(move.id)) {
-								fieldMod = 'mask-fieldUp';
-							}
-						}
-						if (this.battle.hasPseudoWeather('Snowy Mountain Field')) {
-							if (['Flying', 'Rock', 'Ice'].includes(move.type) || ability === 'longreach' || 
-								['avalanche', 'bittermalice', 'glaciate', 'powdersnow', 'icywind', 'circlethrow', 'stormthrow', 'vitalthrow', 'fairywind', 'mountaingale', 'ominouswind', 'razorwind', 'silverwind', 'twister', 'hypervoice', 
-								'fairywind', 'gust', 'icywind', 'ominouswind', 'razorwind', 'silverwind', 'twister', 'firepledge', 'flameburst', 'heatwave', 'incinerate', 'infernooverdrive', 'lavaplume', 'mindblown', 'ragingfury', 'searingshot', 'bounce', 'fly', 'eruption', 'magmadrift'
-								].includes(move.id)) {
-								fieldMod = 'mask-fieldUp';
-							}
-							if (move.type === 'Fire' || ['scald', 'eruption'].includes(move.id)) {
-								fieldMod = 'mask-fieldDown';
-							}
-						}
-						if (this.battle.hasPseudoWeather('Deep Earth Field')) {
-							if (['Ground', 'Rock', 'Psychic'].includes(move.type) || move.priority < 0 || 
-								['coreenforcer', 'crushgrip', 'landswrath', 'precipiceblades', 'tectonicrage', 'magnetbomb', 'smackdown', 'ancientpower', 'bodypress', 'bodyslam', 'dragonrush', 'fling', 'gravapple', 'heatcrash', 'heavyslam', 'iciclecrash', 'steamroller', 'stomp', 'circlethrow', 'stormthrow', 'vitalthrow',
-								'crabhammer', 'hammerarm', 'icehammer', 'lowkick', 'grassknot', 'spacialrend', 'thousandarrows', 'thousandwaves', 'autotomize', 'eerieimpulse', 'gyroball', 'gravity', 'heatcrash', 'heavyslam', 'topsyturvy', 'magnetrise', 'psywave', 'rototiller', 'seismictoss', 'geomancy'
-								].includes(move.id)) {
-								fieldMod = 'mask-fieldUp';
-							}
-							if (move.priority > 0) {
-								fieldMod = 'mask-fieldDown';
-							}
+						if (effect) {
+							const target = pokemon.side.foe.active.find(foe => foe && !foe.fainted);
+							if (move.category !== 'Status') {
+								const power = this.tooltips.getMoveBasePower(move, moveType, typeValueTracker, target);
+								if (move.id === 'terrainpulse') fieldMod = 'mask-fieldUp';
+								else if (power.fieldIndicator) fieldMod = 'mask-field' + power.fieldIndicator;
+							}
+							if (effect === 'Electric Terrain') {
+								if (['charge', 'eerieimpulse', 'magnetrise', 'spikes', 'electrify', 'psyblade'].includes(move.id)) fieldMod = 'mask-fieldUp';
+								if (move.id === 'focuspunch') fieldMod = 'mask-fieldDown';
+							}
+							if (effect === 'Grassy Terrain') {
+								if (['coil', 'growth', 'floralhealing', 'synthesis', 'worryseed', 'ingrain',
+									'grasswhistle', 'leechseed', 'cottonspore', 'naturesmadness', 'grassyglide'].includes(move.id)) fieldMod = 'mask-fieldUp';
+							}
+							if (effect === 'Misty Terrain') {
+								if (['cosmicpower', 'aromaticmist', 'sweetscent', 'wish', 'aquaring'].includes(move.id)) fieldMod = 'mask-fieldUp';
+								if (['selfdestruct', 'explosion', 'mindblown'].includes(move.id)) fieldMod = 'mask-fieldDown';
+							}
+							if (effect === 'Dark Crystal Cavern Field') {
+								if (['flash', 'darkvoid', 'moonlight', 'auroraveil'].includes(move.id)) fieldMod = 'mask-fieldUp';
+								if (['solarbeam', 'solarblade', 'synthesis', 'morningsun'].includes(move.id)) fieldMod = 'mask-fieldDown';
+							}
+							if (effect === 'Chess Board Field') {
+								if (['calmmind', 'nastyplot', 'trickroom', 'kingsshield', 'obstruct',
+									'noretreat'].includes(move.id)) fieldMod = 'mask-fieldUp';
+								if (move.id === 'allyswitch' && this.battle.gameType === 'doubles') fieldMod = 'mask-fieldUp';
+								if (typeValueTracker.tryAbility('Klutz') && ['ancientpower', 'barrage', 'continentalcrush', 'psychic', 'secretpower', 'shatteredpsyche', 'strength'].includes(move.id)) fieldMod = 'mask-fieldDown';
+							}
+							if (effect === 'Big Top Arena Field') {
+								if (['encore', 'dragondance', 'quiverdance', 'swordsdance', 'featherdance', 'lunardance',
+									'teeterdance', 'sing', 'bellydrum', 'spotlight', 'aquabatics', 'clangoroussoul', 'noretreat', 'victorydance', 'chillyreception'].includes(move.id)) fieldMod = 'mask-fieldUp';
+							}
+							if (effect === 'Volcanic Field') {
+								if (['willowisp', 'smokescreen'].includes(move.id)) fieldMod = 'mask-fieldUp';
+								if (['hail', 'snowscape', 'chillyreception'].includes(move.id)) fieldMod = 'mask-fieldDown';
+							}
+							if (effect === 'Swamp Field') {
+								if (['sleeppowder', 'stunspore', 'poisonpowder', 'aquaring', 'strengthsap', 'leechseed',
+									'stringshot', 'spiderweb'].includes(move.id)) fieldMod = 'mask-fieldUp';
+								if (['selfdestruct', 'explosion', 'mindblown'].includes(move.id)) fieldMod = 'mask-fieldDown';
+							}
+							if (effect === 'Rainbow Field') {
+								if (['cosmicpower', 'meditate', 'wish', 'lifedew', 'auroraveil', 'sonicboom'].includes(move.id)) fieldMod = 'mask-fieldUp';
+								if (move.id === 'nightmare') fieldMod = 'mask-fieldDown';
+							}
+							if (effect === 'Corrosive Field') {
+								if (['acidarmor', 'poisonpowder', 'sleeppowder', 'stunspore', 'toxic', 'venomdrench',
+									'venoshock', 'barbbarrage'].includes(move.id)) fieldMod = 'mask-fieldUp';
+							}
+							if (effect === 'Corrosive Mist Field') {
+								if (['acidarmor', 'smokescreen', 'toxic', 'venomdrench', 'venoshock',
+									'barbbarrage'].includes(move.id)) fieldMod = 'mask-fieldUp';
+								if (move.id === 'mistyterrain') fieldMod = 'mask-fieldDown';
+							}
+							if (effect === 'Desert Field') {
+								if (['sandstorm', 'sunnyday', 'sandattack', 'shoreup', 'arenitewall'].includes(move.id)) fieldMod = 'mask-fieldUp';
+								if (['soak', 'aquaring', 'lifedew'].includes(move.id)) fieldMod = 'mask-fieldDown';
+							}
+							if (effect === 'Icy Field') {
+								if (['hail', 'auroraveil', 'snowscape', 'chillyreception', 'matchagotcha'].includes(move.id)) fieldMod = 'mask-fieldUp';
+							}
+							if (effect === 'Rocky Field') {
+								if (['rockpolish', 'arenitewall', 'stealthrock'].includes(move.id)) fieldMod = 'mask-fieldUp';
+							}
+							if (effect === 'Forest Field') {
+								if (['stickyweb', 'defendorder', 'growth', 'strengthsap', 'healorder', 'naturesmadness',
+									'forestscurse'].includes(move.id)) fieldMod = 'mask-fieldUp';
+							}
+							if (effect === 'Volcanic Top Field') {
+								if (['tailwind', 'stealthrock', 'smokescreen', 'poisongas'].includes(move.id)) fieldMod = 'mask-fieldUp';
+								if (['hail', 'snowscape', 'chillyreception'].includes(move.id)) fieldMod = 'mask-fieldDown';
+							}
+							if (effect === 'Factory Field') {
+								if (['autotomize', 'irondefense', 'metalsound', 'shiftgear', 'magnetrise',
+									'gearup'].includes(move.id)) fieldMod = 'mask-fieldUp';
+							}
+							if (effect === 'Short-Circuit Field') {
+								if (['flash', 'metalsound', 'magnetrise'].includes(move.id)) fieldMod = 'mask-fieldUp';
+							}
+							if (effect === 'Wasteland Field') {
+								if (['swallow', 'stealthrock', 'spikes', 'toxicspikes', 'stickyweb', 'venomdrench',
+									'venoshock', 'barbbarrage'].includes(move.id)) fieldMod = 'mask-fieldUp';
+							}
+							if (effect === 'Beach Field') {
+								if (['calmmind', 'kinesis', 'meditate', 'sandattack', 'sandstorm', 'psychup',
+									'focusenergy', 'shoreup', 'arenitewall'].includes(move.id)) fieldMod = 'mask-fieldUp';
+							}
+							if (effect === 'Water Surface Field') {
+								if (['splash', 'aquaring', 'lifedew', 'takeheart'].includes(move.id)) fieldMod = 'mask-fieldUp';
+								if (['spikes', 'toxicspikes'].includes(move.id)) fieldMod = 'mask-fieldDown';
+								if (moveType === 'Ground') fieldMod = 'mask-fieldDown';
+							}
+							if (effect === 'Underwater Field') {
+								if (['aquaring', 'takeheart', 'octolock'].includes(move.id)) fieldMod = 'mask-fieldUp';
+								if (['tarshot', 'spicyextract'].includes(move.id)) fieldMod = 'mask-fieldDown';
+								if (moveType === 'Fire' && move.category !== 'Status') fieldMod = 'mask-fieldDown';
+							}
+							if (effect === 'Cave Field') {
+								if (move.id === 'stealthrock') fieldMod = 'mask-fieldUp';
+								if (move.id === 'skydrop') fieldMod = 'mask-fieldDown';
+							}
+							if (effect === 'Glitch Field') {
+								if (move.id === 'metronome') fieldMod = 'mask-fieldUp';
+								if (['roar', 'whirlwind'].includes(move.id)) fieldMod = 'mask-fieldDown';
+							}
+							if (effect === 'Crystal Cavern Field') {
+								if (['rockpolish', 'stealthrock', 'auroraveil'].includes(move.id)) fieldMod = 'mask-fieldUp';
+							}
+							if (effect === 'Murkwater Surface Field') {
+								if (['acidarmor', 'tarshot', 'venomdrench', 'venoshock', 'barbbarrage'].includes(move.id)) fieldMod = 'mask-fieldUp';
+								if (['spikes', 'toxicspikes'].includes(move.id)) fieldMod = 'mask-fieldDown';
+								if (moveType === 'Ground') fieldMod = 'mask-fieldDown';
+							}
+							if (effect === 'Mountain Field') {
+								if (['tailwind', 'sunnyday'].includes(move.id)) fieldMod = 'mask-fieldUp';
+							}
+							if (effect === 'Snowy Mountain Field') {
+								if (['tailwind', 'sunnyday', 'hail', 'snowscape', 'chillyreception', 'auroraveil',
+									'matchagotcha'].includes(move.id)) fieldMod = 'mask-fieldUp';
+							}
+							if (effect === 'Blessed Field') {
+								if (['lifedew', 'wish', 'miracleeye', 'cosmicpower', 'naturesmadness', 'junglehealing',
+									'lunarblessing', 'takeheart'].includes(move.id)) fieldMod = 'mask-fieldUp';
+							}
+							if (effect === 'Deep Earth Field') {
+								if (['autotomize', 'geomancy', 'rototiller', 'magneticflux', 'eerieimpulse', 'magnetrise',
+									'gravity', 'topsyturvy', 'seismictoss', 'psywave'].includes(move.id)) fieldMod = 'mask-fieldUp';
+							}
+							if (effect === 'Fairy Tale Field') {
+								if (['kingsshield', 'craftyshield', 'flowershield', 'acidarmor', 'nobleroar',
+									'swordsdance', 'wish', 'healingwish', 'miracleeye', 'forestscurse', 'floralhealing'].includes(move.id)) fieldMod = 'mask-fieldUp';
+							}
+							if (effect === 'Dragons Den Field') {
+								if (['dragondance', 'nobleroar', 'coil', 'stealthrock'].includes(move.id)) fieldMod = 'mask-fieldUp';
+								if (['chillyreception', 'hail', 'snowscape'].includes(move.id)) fieldMod = 'mask-fieldDown';
+							}
+							if (effect === 'Flower Garden Field') {
+								if (['growth', 'rototiller', 'raindance', 'watersport', 'sunnyday', 'flowershield',
+									'ingrain', 'floralhealing'].includes(move.id)) fieldMod = 'mask-fieldUp';
+								if (move.id === 'sweetscent' && Number(this.battle.fieldState.growth) >= 3) fieldMod = 'mask-fieldUp';
+								if (move.flags.powder && Number(this.battle.fieldState.growth) >= 5) fieldMod = this.battle.gameType === 'singles' ? '' : 'mask-fieldUp';
+							}
+							if (effect === 'Starlight Arena Field') {
+								if (['auroraveil', 'cosmicpower', 'flash', 'wish', 'healingwish', 'lunardance',
+									'moonlight', 'trickroom', 'magicroom', 'wonderroom', 'lunarblessing'].includes(move.id)) fieldMod = 'mask-fieldUp';
+							}
+							if (effect === 'New World Field') {
+								if (['darkvoid', 'heartswap', 'trickroom', 'magicroom', 'wonderroom', 'cosmicpower',
+									'flash', 'moonlight', 'lunardance', 'naturesmadness', 'lunarblessing', 'guardianofalola', 'junglehealing', 'takeheart', 'ruination'].includes(move.id)) fieldMod = 'mask-fieldUp';
+								if (move.id === 'fissure') fieldMod = 'mask-fieldDown';
+							}
+							if (effect === 'Psychic Terrain') {
+								if (['calmmind', 'cosmicpower', 'kinesis', 'meditate', 'nastyplot', 'hypnosis', 'psychup',
+									'mindreader', 'miracleeye', 'telekinesis', 'gravity', 'magicroom', 'trickroom', 'wonderroom', 'mysticalpower'].includes(move.id)) fieldMod = 'mask-fieldUp';
+							}
+							if (effect === 'Dimensional Field') {
+								if (['obstruct', 'quash', 'embargo', 'healblock', 'darkvoid'].includes(move.id)) fieldMod = 'mask-fieldUp';
+								if (['teatime', 'luckychant'].includes(move.id)) fieldMod = 'mask-fieldDown';
+							}
+							if (effect === 'Frozen Dimensional Field') {
+								if (['partingshot', 'auroraveil', 'darkvoid', 'hail', 'snowscape',
+									'chillyreception'].includes(move.id)) fieldMod = 'mask-fieldUp';
+								if (['magicroom', 'wonderroom', 'trickroom', 'gravity', 'courtchange', 'teatime',
+									'electricterrain', 'grassyterrain', 'psychicterrain', 'mistyterrain'].includes(move.id)) fieldMod = 'mask-fieldDown';
+							}
+							if (effect === 'Haunted Field' || effect === 'Corrupted Cave Field') {
+								if (['nightmare', 'spite', 'curse', 'destinybond', 'meanlook', 'scaryface', 'magicpowder',
+									'hypnosis', 'willowisp'].includes(move.id)) fieldMod = 'mask-fieldUp';
+							}
+							if (effect === 'Bewitched Woods Field') {
+								if (['strengthsap', 'forestscurse', 'magicpowder', 'moonlight', 'sleeppowder',
+									'poisonpowder', 'stunspore', 'grasswhistle'].includes(move.id)) fieldMod = 'mask-fieldUp';
+							}
+							if (effect === 'Sky Field') {
+								if (['mirrormove', 'tailwind', 'sunnyday', 'hail', 'snowscape', 'chillyreception',
+									'sandstorm', 'raindance'].includes(move.id)) fieldMod = 'mask-fieldUp';
+								if (['earthquake', 'magnitude', 'bulldoze', 'dig', 'rototiller', 'spikes', 'toxicspikes',
+									'stickyweb'].includes(move.id)) fieldMod = 'mask-fieldDown';
+							}
+							if (effect === 'Colosseum Field') {
+								if (['swordsdance', 'kingsshield', 'howl', 'noretreat', 'roar', 'swagger',
+									'flatter'].includes(move.id)) fieldMod = 'mask-fieldUp';
+								if (['whirlwind', 'batonpass', 'encore'].includes(move.id)) fieldMod = 'mask-fieldDown';
+							}
+							if (effect === 'Infernal Field') {
+								if (['willowisp', 'darkvoid', 'torment', 'nightmare', 'stealthrock'].includes(move.id)) fieldMod = 'mask-fieldUp';
+								if (['raindance', 'hail', 'snowscape', 'chillyreception'].includes(move.id)) fieldMod = 'mask-fieldDown';
+							}
+							if (effect === 'Concert Venue Field') {
+								if (['acidarmor', 'workup', 'howl', 'partingshot', 'metalsound', 'screech', 'growl',
+									'clangoroussoul', 'sing', 'roar', 'encore', 'dragoncheer'].includes(move.id)) fieldMod = 'mask-fieldUp';
+							}
+							if (effect === 'Back Alley Field') {
+								if (['smokescreen', 'nastyplot', 'partingshot', 'faketears', 'poisongas', 'smog', 'trick',
+									'switcheroo', 'corrosivegas', 'snatch'].includes(move.id)) fieldMod = 'mask-fieldUp';
+							}
+							if (effect === 'City Field') {
+								if (['smokescreen', 'workup', 'autotomize', 'shiftgear', 'poisongas', 'smog', 'recycle',
+									'corrosivegas'].includes(move.id)) fieldMod = 'mask-fieldUp';
+							}
+							if (effect === 'Deux Finalis Field') {
+								if (['darkvoid', 'dragoncheer', 'luckychant', 'clangoroussoul', 'purify',
+									'glare'].includes(move.id)) fieldMod = 'mask-fieldUp';
+							}
+							if (['New World Field', 'Underwater Field'].includes(effect) && ['sunnyday', 'raindance', 'sandstorm', 'hail', 'snowscape', 'chillyreception'].includes(move.id)) fieldMod = 'mask-fieldDown';
+							if (['New World Field', 'Underwater Field', 'Dragons Den Field'].includes(effect) && ['electricterrain', 'grassyterrain', 'mistyterrain', 'psychicterrain'].includes(move.id)) fieldMod = 'mask-fieldDown';
 						}
 
 						// Type button links
-						const bgBase = `url('https://play.pokeathlon.com/sprites/fangame-sprites/rejuvenation/misc/button${moveType}.png')`;
-						const bgHover = `url('https://play.pokeathlon.com/sprites/fangame-sprites/rejuvenation/misc//button${moveType}active.png')`;
+						const buttonType = !moveType || moveType === '???' || moveType === 'Stellar' ? 'Unknown' : moveType;
+						const bgBase = `url('https://play.pokeathlon.com/sprites/fangame-sprites/rejuvenation/misc/button${buttonType}.png')`;
+						const bgHover = `url('https://play.pokeathlon.com/sprites/fangame-sprites/rejuvenation/misc/button${buttonType}active.png')`;
 						if (moveData.disabled) {
-							movebuttons += '<button disabled class="movebutton type-' + moveType +
-								' has-tooltip" data-tooltip="' + BattleLog.escapeHTML(tooltipArgs) + '">';
+							movebuttons += '<button disabled class="movebutton movebutton-rejuv ' + fieldMod + ' type-' + moveType +
+								' has-tooltip" data-tooltip="' + BattleLog.escapeHTML(tooltipArgs) +
+								'" style="--button-bg: ' + bgBase + '; --button-bg-hover: ' + bgHover + ';">';
 						} else {
-							movebuttons += '<button class="movebutton movebutton-rejuv' + fieldMod +
+							movebuttons += '<button class="movebutton movebutton-rejuv ' + fieldMod +
 								' type-' + moveType +
 								' has-tooltip" name="chooseMove" value="' + (i + 1) +
 								'" data-move="' + BattleLog.escapeHTML(moveData.move) +
@@ -1166,7 +920,7 @@
 								'" style="--button-bg: ' + bgBase + '; --button-bg-hover: ' + bgHover + ';">';
 							hasMoves = true;
 						}
-						
+
 						movebuttons += move.name +
 									'<br /><span class="type type-' + moveType + '" style="display:none">' +
 									(moveType ? Dex.types.get(moveType).name : "Unknown") +

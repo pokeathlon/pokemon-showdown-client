@@ -28,6 +28,7 @@ export class ModifiableValue {
 	weatherName: string;
 	isAccuracy = false;
 	rejuvTerrains: boolean;
+	fieldIndicator = '';
 	constructor(battle: Battle, pokemon: Pokemon, serverPokemon: ServerPokemon) {
 		this.comment = [];
 		this.battle = battle;
@@ -61,6 +62,7 @@ export class ModifiableValue {
 	}
 	reset(value = 0, isAccuracy?: boolean) {
 		this.value = value;
+		this.fieldIndicator = '';
 		this.maxValue = 0;
 		this.isAccuracy = !!isAccuracy;
 		this.comment = [];
@@ -3807,6 +3809,7 @@ export class BattleTooltips {
 		}
 
 		// Terrain
+		const beforeTerrain = value.value;
 		if (value.rejuvTerrains) {
 			const grounded = pokemon.isGrounded(serverPokemon);
 			const targetGrounded = target?.isGrounded() ?? true;
@@ -3891,6 +3894,8 @@ export class BattleTooltips {
 		if (move.id === 'risingvoltage' && !luvdiscCrest && this.battle.hasPseudoWeather('Electric Terrain') && target?.isGrounded()) {
 			value.modify(this.battle.dex.modid === 'gen9soulstones' ? 1.6 : 2, 'Rising Voltage + Electric Terrain boost');
 		}
+
+		const afterTerrain = value.value;
 
 		// Item
 		value = this.getItemBoost(move, value, moveType);
@@ -4045,11 +4050,12 @@ export class BattleTooltips {
 			}
 		}
 		if (rejuv || field || terrain) {
-			if (field === 'Fairy Tale Field') value.abilityModify(1.5, 'Queenly Majesty');
 			if (target && ['collisioncourse', 'electrodrift'].includes(move.id) &&
 				(this.getMoveEffectiveness(pokemon, move, moveType, move.category, target, value) || 0) > 1) {
 				value.modify(4 / 3, move.name);
 			}
+			const beforeField = value.value;
+			if (field === 'Fairy Tale Field') value.abilityModify(1.5, 'Queenly Majesty');
 			if (move.id === 'sludgewave' && ['Water Surface Field', 'Underwater Field'].includes(field) &&
 				(Number(this.battle.fieldState.pollution) || 0) > 0) {
 				value.modify(1.3, 'Field pollution');
@@ -4829,6 +4835,11 @@ export class BattleTooltips {
 				if (['ancientpower', 'bodypress', 'lowkick','spacialrend' , 'thousandarrows', 'thousandwaves', 'grassknot', 'crabhammer', 'hammerarm', 'icehammer', 'circlethrow', 'stormthrow', 'vitalthrow', 'bodyslam', 'dragonrush', 'fling', 'gravapple', 'heatcrash', 'heavyslam', 'iciclecrash', 'steamroller', 'stomp', 'submission'].includes(move.id)) {
 					value.modify(1.5);
 				};
+			}
+			if (rejuv && (field || terrain) && beforeTerrain && beforeField) {
+				const change = value.round((afterTerrain / beforeTerrain) * (value.value / beforeField));
+				if (change > 1) value.fieldIndicator = 'Up';
+				if (change < 1 && (!value.maxValue || value.maxValue < beforeField)) value.fieldIndicator = 'Down';
 			}
 		}
 		if (rejuv || field || terrain) {

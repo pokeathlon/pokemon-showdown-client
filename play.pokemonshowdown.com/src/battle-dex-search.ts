@@ -961,6 +961,10 @@ abstract class BattleTypedSearch<T extends SearchType> {
 		return '' as ID;
 	}
 	protected nextLearnsetid(learnsetid: ID, speciesid: ID, checkingMoves = false) {
+		if (this.dex.modid === 'gen9rejuvenation') {
+			if (['rockruff', 'kyuremblack', 'kyuremwhite', 'hoopaunbound', 'zygarde10', 'tatsugiristretchy'].includes(learnsetid)) return '' as ID;
+			if (learnsetid === 'lycanrocdusk' || learnsetid === 'gastrodoneast') return toID(this.dex.species.get(learnsetid).prevo);
+		}
 		if (learnsetid === 'lycanrocdusk' || (speciesid === 'rockruff' && learnsetid === 'rockruff')) {
 			return 'rockruffdusk' as ID;
 		}
@@ -2133,7 +2137,7 @@ class BattleMoveSearch extends BattleTypedSearch<'move'> {
 			}
 		}
 
-		if (!dex.modid.includes('pokeathlon') && !dex.modid.includes('chaos')) {
+		if (!dex.modid.includes('pokeathlon') && !dex.modid.includes('chaos') && dex.modid !== 'gen9rejuvenation') {
 			for (let id in BattleTeambuilderTable.mysteryGiftMoves) {
 				let data = BattleTeambuilderTable.mysteryGiftMoves[id];
 				for (let possibleSource of data) {
