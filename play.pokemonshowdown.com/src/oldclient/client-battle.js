@@ -904,8 +904,8 @@
 
 						// Type button links
 						const buttonType = !moveType || moveType === '???' || moveType === 'Stellar' ? 'Unknown' : moveType;
-						const bgBase = `url('https://play.pokeathlon.com/sprites/fangame-sprites/rejuvenation/misc/button${buttonType}.png')`;
-						const bgHover = `url('https://play.pokeathlon.com/sprites/fangame-sprites/rejuvenation/misc/button${buttonType}active.png')`;
+						const bgBase = `url('../sprites/fangame-sprites/rejuvenation/misc/button${buttonType}.png')`;
+						const bgHover = `url('../sprites/fangame-sprites/rejuvenation/misc/button${buttonType}active.png')`;
 						if (moveData.disabled) {
 							movebuttons += '<button disabled class="movebutton movebutton-rejuv ' + fieldMod + ' type-' + moveType +
 								' has-tooltip" data-tooltip="' + BattleLog.escapeHTML(tooltipArgs) +

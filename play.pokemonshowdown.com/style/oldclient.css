@@ -1935,6 +1935,33 @@ p.or:after {
 	color: #777777 !important;
 }
 
+.movemenu button.movebutton-rejuv {
+	background: var(--button-bg) no-repeat center / 100% 100% !important;
+	border: none;
+	border-radius: 0;
+	box-shadow: none;
+	font: 6pt Verdana, sans-serif;
+}
+.movemenu button.movebutton-rejuv:hover:not(:disabled) {
+	background-image: var(--button-bg-hover) !important;
+}
+.movemenu button.movebutton-rejuv:disabled {
+	opacity: 0.6;
+	cursor: not-allowed;
+}
+.movebutton-rejuv.mask-fieldUp::after,
+.movebutton-rejuv.mask-fieldDown::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	background: url('../sprites/fangame-sprites/rejuvenation/misc/fieldUp.png') no-repeat center / 100% 100%;
+	pointer-events: none;
+	z-index: 3;
+}
+.movebutton-rejuv.mask-fieldDown::after {
+	background-image: url('../sprites/fangame-sprites/rejuvenation/misc/fieldDown.png');
+}
+
 @media (max-height:570px) and (min-width: 440px) {
 	/*
 	 * This is the black move/switch menu for low-res screens

@@ -3325,7 +3325,9 @@ export class Battle {
 				const suffix = isBattlefield ? 'field' : 'terrain';
 				this.pseudoWeather = this.pseudoWeather.filter(([name]) => !toID(name).endsWith(suffix));
 				if (this.gen > 6) maxTimeLeft = 8;
-				if (!isBattlefield && (this.dex.modid === 'gen9rejuvenation' || this.rules['Rejuv Terrains'])) {
+				if (kwArgs.permanent || (!this.turn && (this.rules['Random Terrain'] || this.rules['Initial Field']) && !this.getAllActive().length)) {
+					minTimeLeft = maxTimeLeft = 0;
+				} else if (!isBattlefield && (this.dex.modid === 'gen9rejuvenation' || this.rules['Rejuv Terrains'])) {
 					if (this.hasPseudoWeather('Dimensional Field')) {
 						minTimeLeft = 3;
 					} else if (!kwArgs.from && ((effect.id === 'electricterrain' && this.lastMove === 'stokedsparksurfer') ||
