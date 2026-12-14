@@ -134,6 +134,7 @@ export class BattleScene implements BattleSceneStub {
 	}
 
 	reset() {
+		this.$bg = $('<div class="backdrop pixelated"></div>');
 		this.updateGen();
 
 		// Log frame
@@ -153,7 +154,6 @@ export class BattleScene implements BattleSceneStub {
 		this.$battle = $('<div class="innerbattle"></div>');
 		this.$frame.append(this.$battle);
 
-		this.$bg = $('<div class="backdrop pixelated" style="background-image:url(' + Dex.resourcePrefix + this.backdropImage + ');display:block;opacity:0.8"></div>');
 		this.$terrain = $('<div class="weather"></div>');
 		this.$battlefield = $('<div class="weather"></div>');
 		this.$weather = $('<div class="weather"></div>');
@@ -628,7 +628,8 @@ export class BattleScene implements BattleSceneStub {
 
 		this.backdropImage = bg;
 		if (this.$bg) {
-			this.$bg.css('background-image', `url(${Dex.resourcePrefix}${this.backdropImage})`);
+			const prefix = window.Config?.testclient && bg in BattleBackdropsRejuv ? '' : Dex.resourcePrefix;
+			this.$bg.css('background-image', `url(${prefix}${this.backdropImage})`);
 		}
 	}
 
@@ -1067,10 +1068,11 @@ export class BattleScene implements BattleSceneStub {
 			}
 		}
 		if (battlefield && activeTerrain) terrain = activeTerrain;
+		const terrainOpacity = this.battle.dex.modid === 'gen9rejuvenation' || this.battle.rules['Rejuv Terrains'] ? 0.5 : 1;
 		this.$battlefield.attr('class', battlefield ? 'weather ' + battlefield + 'weather' : 'weather');
 		if (battlefield === 'flowergardenfield') this.$battlefield.addClass('stage' + (this.battle.fieldState.growth || 1));
 		if (battlefield === 'concertvenuefield') this.$battlefield.addClass('stage' + (Number(this.battle.fieldState.hype || 0) + 1));
-		this.$battlefield.css('opacity', terrain ? 0.5 : 1);
+		this.$battlefield.css('opacity', terrain ? 0.35 : 0.5);
 		if (weather === 'desolateland' || weather === 'primordialsea' || weather === 'deltastream') {
 			isIntense = true;
 		}
@@ -1084,7 +1086,7 @@ export class BattleScene implements BattleSceneStub {
 		if (instant) {
 			this.$weather.html('<em>' + weatherhtml + '</em>');
 			if (this.curWeather === weather && this.curTerrain === terrain) return;
-			this.$terrain.attr('class', terrain ? 'weather ' + terrain + 'weather' : 'weather');
+			this.$terrain.attr('class', terrain ? 'weather ' + terrain + 'weather' : 'weather').css('opacity', terrainOpacity);
 			this.curTerrain = terrain;
 			this.$weather.attr('class', weather ? 'weather ' + weather + 'weather' : 'weather');
 			this.$weather.css('opacity', isIntense || !weather ? 0.9 : 0.5);
@@ -1111,7 +1113,7 @@ export class BattleScene implements BattleSceneStub {
 				opacity: 0,
 			}, this.curTerrain ? 400 : 1, () => {
 				this.$terrain.attr('class', terrain ? 'weather ' + terrain + 'weather' : 'weather');
-				this.$terrain.animate({ top: 0, opacity: 1 }, 400);
+				this.$terrain.animate({ top: 0, opacity: terrainOpacity }, 400);
 			});
 			this.curTerrain = terrain;
 		}

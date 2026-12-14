@@ -992,7 +992,7 @@ export const Dex = new class implements ModdedDex {
 				} else spriteData.url = Dex.resourcePrefix + 'sprites/fangame-sprites/' + toID(fangame) + '/' + (!["Infinite Fusion"].includes(fangame) ? (spriteData.isFrontSprite ? 'front' : 'back') + (spriteData.shiny ? '-shiny' : '') + '/' : '') + species.id + (["Pokeathlon", "Uranium"].includes(fangame) ? '.gif' : '.png');
 				spriteData.pixelated = true;
 				spriteData.gen = 5;
-				if (fangame === "Mariomon") {
+				if (fangame === "Mariomon" || fangame === "Rejuvenation") {
 					spriteData.gen = 3;
 					if (!spriteData.isFrontSprite) spriteData.y += -16;
 				}
@@ -1090,7 +1090,8 @@ export const Dex = new class implements ModdedDex {
 			}
 		}
 		if (rejuvSprite) {
-			spriteData.gen = 5;
+			spriteData.gen = 3;
+			if (!spriteData.isFrontSprite) spriteData.y += -16;
 			spriteData.url += `fangame-sprites/rejuvenation/${rejuvDir}/${rejuvSprite}.png`;
 		} else if (!animatedSprite) {
 			// There is no entry or enough data in pokedex-mini.js
