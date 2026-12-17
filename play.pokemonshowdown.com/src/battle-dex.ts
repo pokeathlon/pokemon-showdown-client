@@ -929,7 +929,7 @@ export const Dex = new class implements ModdedDex {
 			}
 			pokemon = pokemon.getSpeciesForme() + (isGigantamax ? '-Gmax' : '');
 		}
-		const species = Dex.species.get(pokemon);
+		const species = pokemon_info?.side.battle.dex.modid === 'gen9xenoverse' ? pokemon_info.getSpecies() : Dex.species.get(pokemon);
 		// Gmax sprites are already extremely large, so we don't need to double.
 		if (species.name.endsWith('-Gmax')) isDynamax = false;
 		let spriteData = {
@@ -1233,7 +1233,7 @@ export const Dex = new class implements ModdedDex {
 	getTeambuilderSpriteData(pokemon: any, dex: ModdedDex = Dex): TeambuilderSpriteData {
 		let gen = dex.gen;
 		let id = toID(pokemon.species || pokemon);
-		let species = Dex.species.get(id);
+		let species = dex.modid === 'gen9xenoverse' ? dex.species.get(id) : Dex.species.get(id);
 		let spriteid: string;
 		if (typeof pokemon === 'string') {
 			spriteid = species.spriteid || id;
@@ -1316,10 +1316,11 @@ export const Dex = new class implements ModdedDex {
 			const url = Dex.resourcePrefix + 'sprites/fusion-sprites/' + fusionData.extension + '.png';
 			return `background-image:url(${url});background-position:${data.x}px ${data.y}px;background-repeat:no-repeat;background-size:100px;image-rendering:pixelated`;
 		}
+		const species = dex?.modid === 'gen9xenoverse' ? dex.species.get(pokemon.species) : Dex.species.get(pokemon.species);
 		for (let fangame of ["Infinite Fusion", "Pokeathlon", "Insurgence", "Uranium", "Infinity", "Mariomon", "Soulstones", "Xenoverse"]) {
-			if (Dex.species.get(pokemon.species).eggGroups.includes(fangame)) {
+			if (species.eggGroups.includes(fangame)) {
 				let url = Dex.resourcePrefix + 'sprites/fangame-sprites/' + toID(fangame) + (!["Infinite Fusion"].includes(fangame) ? '/front' + shiny : '') + '/' + toID(pokemon.species) + (["Pokeathlon", "Uranium", "Xenoverse"].includes(fangame) ? '.gif' : '.png');
-				if (Dex.species.get(pokemon.species).eggGroups.includes('Digimon')) url = Dex.resourcePrefix + 'sprites/fangame-sprites/infinity/digimon/front' + shiny + '/' + toID(pokemon.species) + '.png';
+				if (species.eggGroups.includes('Digimon')) url = Dex.resourcePrefix + 'sprites/fangame-sprites/infinity/digimon/front' + shiny + '/' + toID(pokemon.species) + '.png';
 				return `background-image:url(${url});background-position:${data.x}px ${data.y}px;background-repeat:no-repeat;background-size:100px;image-rendering:pixelated`;
 			}
 		}
