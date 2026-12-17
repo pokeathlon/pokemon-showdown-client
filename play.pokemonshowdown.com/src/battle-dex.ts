@@ -1213,8 +1213,8 @@ export const Dex = new class implements ModdedDex {
 				return `transparent url(${Dex.resourcePrefix}sprites/fangame-sprites/soulstones/iconsprites/${iconId}.png) no-repeat 4px -1px / 32px`;
 			}
 
-			if (species.tags.includes("Xenoverse")) {
-				return `transparent url(${Dex.resourcePrefix}sprites/fangame-sprites/soulstones/iconsprites/${iconId}.png) no-repeat 4px -1px / 32px`;
+			if (species.eggGroups.includes("Xenoverse")) {
+				return `transparent url(${Dex.resourcePrefix}sprites/fangame-sprites/xenoverse/iconsprites/${iconId}.png) no-repeat 4px -1px / 32px`;
 			}
 
 			if (iconId !== id) {
@@ -1573,11 +1573,12 @@ export class ModdedDex {
 		get: (name: string): Species => {
 			let id = toID(name);
 			const originalId = id;
-			if (window.BattleAliases && id in BattleAliases) {
+			const mewtwoX = this.modid === 'gen9xenoverse' && id === 'mewtwox' && window.BattlePokedex?.[id];
+			if (!mewtwoX && window.BattleAliases && id in BattleAliases) {
 				name = BattleAliases[id];
 				id = toID(name);
 			}
-			const baseSpecies = Dex.species.get(originalId || name);
+			const baseSpecies = mewtwoX ? new Species(id, name, mewtwoX) : Dex.species.get(originalId || name);
 			id = baseSpecies.id;
 			if (this.cache.Species.hasOwnProperty(id)) return this.cache.Species[id];
 

@@ -17,7 +17,7 @@ const CLIENT_MODS = [
 	'gen3rs', 'gen3frlg', 'gen5bw1', 'gen7letsgo', 'gen8bdsp', 'gen9ssb', 'champions',
 	'gen9infinitefusion', 'gen7infinitefusion', 'gen9pokeathlon', 'gen9insurgence', 'gen6insurgence',
 	'gen9uranium', 'gen6uranium', 'gen9infinity', 'gen6infinity', 'gen9mariomon', 'championsmariomon', 'gen9chaos', 'gen9chaosfusion',
-	'gen9chaosmayhem', 'gen9soulstones',
+	'gen9chaosmayhem', 'gen9soulstones', 'gen9xenoverse',
 ];
 
 function es3stringify(obj) {
@@ -45,7 +45,9 @@ function addModText(Dex, text) {
 		const modData = Dex.mod(mod).data;
 		for (const table of ['Moves', 'Abilities', 'Items']) {
 			for (const id in modData[table]) {
-				const { desc, shortDesc } = modData[table][id];
+				const entry = modData[table][id];
+				const { desc, shortDesc } = mod === 'gen9xenoverse' && entry.placeholderFor ?
+					text[table][Dex.toID(entry.placeholderFor)] || entry : entry;
 				if (!desc && !shortDesc) continue;
 				text[table][id] = {
 					...text[table][id],

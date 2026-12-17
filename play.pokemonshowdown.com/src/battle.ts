@@ -736,6 +736,9 @@ export class Side {
 		}
 		// Side conditions work as: [effectName, levels, minDuration, maxDuration]
 		switch (condition) {
+		case 'benevolence':
+			this.sideConditions[condition] = [effect.name, 1, 3, 5];
+			break;
 		case 'auroraveil':
 			this.sideConditions[condition] = [effect.name, 1, 5, 8];
 			break;
@@ -1498,8 +1501,8 @@ export class Battle {
 				if (ability) {
 					this.activateAbility(poke, ability.name);
 				}
-				this.weatherTimeLeft = (this.gen <= 5 || isExtremeWeather || (this.tier.includes('IF Dex') && !this.tier.includes('Draft'))) ? 0 : 8;
-				this.weatherMinTimeLeft = (this.gen <= 5 || isExtremeWeather || (this.tier.includes('IF Dex') && !this.tier.includes('Draft'))) ? 0 : 5;
+				this.weatherTimeLeft = (this.gen <= 5 || this.dex.modid === 'gen9xenoverse' || isExtremeWeather || (this.tier.includes('IF Dex') && !this.tier.includes('Draft'))) ? 0 : 8;
+				this.weatherMinTimeLeft = this.weatherTimeLeft ? 5 : 0;
 			} else if (isExtremeWeather) {
 				this.weatherTimeLeft = 0;
 				this.weatherMinTimeLeft = 0;
@@ -1616,7 +1619,7 @@ export class Battle {
 				}
 			}
 			let pp: PPState = callerMoveForPressure ? 0 : 1; // 1 pp was already deducted from using the move itself
-			if ((this.abilityActive('Pressure') || this.gen === 3) && move.id !== 'stickyweb') {
+			if ((this.abilityActive(['Pressure', 'Dread Space']) || this.gen === 3) && move.id !== 'stickyweb') {
 				const foeTargets = [];
 				const moveTarget = move.pressureTarget;
 
@@ -1651,7 +1654,9 @@ export class Battle {
 		for (const foe of foes) {
 			const abilities = Object.values(this.dex.species.get(foe.speciesForme).abilities);
 			const canHavePressure = this.gen === 3 && abilities.includes('Pressure');
-			if (foe.effectiveAbility() === 'Pressure' || (canHavePressure && abilities.length === 1)) {
+			if (foe.effectiveAbility() === 'Dread Space' && typeof pp === 'number') {
+				pp += 3;
+			} else if (foe.effectiveAbility() === 'Pressure' || (canHavePressure && abilities.length === 1)) {
 				if (typeof pp === 'number') {
 					pp += 1;
 				} else {
@@ -2715,6 +2720,9 @@ export class Battle {
 			this.activateAbility(poke, effect);
 			this.activateAbility(ofpoke || poke, fromeffect);
 			switch (effect.id) {
+			case 'furycutter':
+				poke.addVolatile(effect.id, Number(args[3]));
+				break;
 			case 'typechange':
 				if (poke.terastallized) break;
 				if (ofpoke && fromeffect.id === 'reflecttype') {
@@ -3221,6 +3229,7 @@ export class Battle {
 
 			switch (effect.id) {
 			case 'tailwind':
+			case 'benevolence':
 			case 'auroraveil':
 			case 'reflect':
 			case 'lightscreen':
@@ -3274,7 +3283,7 @@ export class Battle {
 			let poke = this.getPokemon(kwArgs.of);
 			let fromeffect = Dex.getEffect(kwArgs.from);
 			this.activateAbility(poke, fromeffect);
-			let minTimeLeft = 5;
+			let minTimeLeft = effect.id === 'acidrain' && this.dex.modid === 'gen9xenoverse' ? 0 : 5;
 			let maxTimeLeft = 0;
 			if (effect.id.endsWith('terrain')) {
 				for (let i = this.pseudoWeather.length - 1; i >= 0; i--) {

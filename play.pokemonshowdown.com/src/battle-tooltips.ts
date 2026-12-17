@@ -738,6 +738,7 @@ export class BattleTooltips {
 		text += `<h2>${moveName}<br />`;
 
 		text += Dex.getTypeIcon(moveType);
+		if (move.id === 'starburst') text += ' ' + Dex.getCategoryIcon('Physical');
 		text += ` ${Dex.getCategoryIcon(category)}</h2>`;
 
 		// Check if there are more than one active Pokémon to check for multiple possible BPs.
@@ -776,7 +777,7 @@ export class BattleTooltips {
 		if (move.id === 'naturepower') {
 			let called;
 			if (this.battle.gen > 5) {
-				if (item.id === 'fieldcleats') {
+				if (item.id === 'fieldcleats' || this.battle.dex.modid === 'gen9xenoverse') {
 					called = this.battle.dex.moves.get('Tri Attack');
 				} else if (this.battle.hasPseudoWeather('Electric Terrain')) {
 					called = this.battle.dex.moves.get('Thunderbolt');
@@ -807,7 +808,13 @@ export class BattleTooltips {
 			text += `<p class="tooltip-section">${this.battle.dex.text.get(move).shortDesc}</p>`;
 		} else {
 			text += '<p class="tooltip-section">';
-			const priority = move.id === 'grassyglide' && this.battle.hasPseudoWeather('Grassy Terrain') ? 1 : move.priority;
+			let priority = move.id === 'grassyglide' && this.battle.hasPseudoWeather('Grassy Terrain') ? 1 : move.priority;
+			if (this.battle.dex.modid === 'gen9xenoverse') {
+				if (category === 'Status' && value.tryAbility('Prankster')) priority += 2;
+				if (move.type === 'Flying' && value.tryAbility('Gale Wings')) priority++;
+				if (value.tryAbility('Raptor') && ['normal', 'any', 'adjacentFoe', 'randomNormal'].includes(move.target) &&
+					foeActive[0]?.hp && foeActive[0].hp <= foeActive[0].maxhp / 4) priority++;
+			}
 			if (priority > 1) {
 				text += TL`Nearly always moves first (priority +${priority}).` + '</p><p>';
 			} else if (priority <= -1) {
@@ -830,7 +837,7 @@ export class BattleTooltips {
 			if (!move.flags.protect && !['self', 'allySide'].includes(move.target)) {
 				text += `<p class="movetag">${TL.tag.bypassprotect} <small>(${TL.tagHint.bypassprotect})</small></p>`;
 			}
-			if (move.flags.bypasssub) {
+			if (move.flags.bypasssub || (move.id === 'starburst' && moveType === 'Sound')) {
 				text += `<p class="movetag">${TL.tag.bypasssubstitute} <small>(${TL.tagHint.bypasssubstitute})</small></p>`;
 			}
 			if (!move.flags.reflectable && !['self', 'allySide'].includes(move.target) && move.category === 'Status') {
@@ -840,7 +847,7 @@ export class BattleTooltips {
 			if (move.flags.contact) {
 				text += `<p class="movetag">&#x2713; ${TL.tag.contact} <small>(${TL.tagHint.contact})</small></p>`;
 			}
-			if (move.flags.sound) {
+			if (move.flags.sound || (move.id === 'starburst' && moveType === 'Sound')) {
 				text += `<p class="movetag">&#x2713; ${TL.tag.sound} <small>(${TL.tagHint.sound})</small></p>`;
 			}
 			if (move.flags.powder && this.battle.gen > 5) {
@@ -1280,6 +1287,14 @@ export class BattleTooltips {
 			stats.spa *= 2;
 		}
 
+		if (this.battle.dex.modid === 'gen9xenoverse' && (
+			(item === 'alterball' && ['Pikachu-X', 'Pikachu-F-X'].includes(speciesName)) ||
+			(item === 'lightball' && ['Pikachu-Surfing', 'Pikachu-Flying'].includes(speciesName))
+		)) {
+			stats.atk *= 2;
+			stats.spa *= 2;
+		}
+
 		if (item === 'anchor' && (speciesName === 'Dhelmise' || fusionSpecies === 'Dhelmise')) {
 			stats.atk = Math.floor(stats.atk * 1.5);
 		}
@@ -1681,7 +1696,7 @@ export class BattleTooltips {
 		stats.spe = stats.spe % 1 > 0.5 ? Math.ceil(stats.spe) : Math.floor(stats.spe);
 
 		if (pokemon.status === 'par' && ability !== 'quickfeet') {
-			if (this.battle.gen > 6) {
+			if (this.battle.gen > 6 && this.battle.dex.modid !== 'gen9xenoverse') {
 				stats.spe = Math.floor(stats.spe * 0.5);
 			} else {
 				stats.spe = Math.floor(stats.spe * 0.25);
@@ -1926,6 +1941,21 @@ export class BattleTooltips {
 		if (move.id === 'naturalgift' && item.naturalGift) {
 			if (value.itemModify(0)) moveType = item.naturalGift.type;
 		}
+		if (move.id === 'elepunch' && value.itemModify(0)) {
+			switch (item.id) {
+			case 'smoothrock': moveType = 'Electric'; break;
+			case 'heatrock': moveType = 'Fire'; break;
+			case 'damprock': moveType = 'Water'; break;
+			case 'icyrock': moveType = 'Ice'; break;
+			case 'kingsrock': moveType = 'Rock'; break;
+			}
+		}
+		if (move.id === 'starburst') {
+			switch (pokemon.getSpecies().baseSpecies) {
+			case 'Trishout': moveType = 'Sound'; break;
+			case 'Shulong': moveType = 'Dragon'; break;
+			}
+		}
 		// Weather and pseudo-weather type changes.
 		if (move.id === 'weatherball') {
 			if (value.abilityModify(0, 'Mega Sol')) {
@@ -2030,6 +2060,8 @@ export class BattleTooltips {
 				if (moveType === 'Normal') {
 					if (value.abilityModify(0, 'Aerilate')) moveType = 'Flying';
 					if (value.abilityModify(0, 'Dragonize')) moveType = 'Dragon';
+					if (value.abilityModify(0, 'Equalize')) moveType = 'Sound';
+					if (value.abilityModify(0, 'Scalate')) moveType = 'Dragon';
 					if (value.abilityModify(0, 'Galvanize')) moveType = 'Electric';
 					if (value.abilityModify(0, 'Pixilate')) moveType = 'Fairy';
 					if (value.abilityModify(0, 'Refrigerate')) moveType = 'Ice';
@@ -2129,6 +2161,7 @@ export class BattleTooltips {
 		if (attackType === 'Water' && abilityid === 'stormdrain' && dex.gen >= 5) return 0;
 		if (attackType === 'Electric' && abilityid === 'voltabsorb') return 0;
 		if (attackType === 'Water' && abilityid === 'waterabsorb') return 0;
+		if (attackType === 'Sound' && abilityid === 'synthesizer') return 0;
 		if (attackType === 'Ground' && abilityid === 'eartheater') return 0;
 		if (attackType === 'Fire' && abilityid === 'wellbakedbody') return 0;
 
@@ -2163,7 +2196,16 @@ export class BattleTooltips {
 			'Mold Breaker', 'Teravolt', 'Turboblaze',
 		].includes(sourceAbility) ? '' : target.effectiveAbility();
 		const dex = this.battle.dex;
-		const priority = move.priority + (category === 'Status' && sourceAbility === 'Prankster' ? 1 : 0);
+		let priority = move.priority + (category === 'Status' && sourceAbility === 'Prankster' ? 1 : 0);
+		if (dex.modid === 'gen9xenoverse') {
+			if (category === 'Status' && sourceAbility === 'Prankster') priority++;
+			if (move.type === 'Flying' && sourceAbility === 'Gale Wings') priority++;
+			if (sourceAbility === 'Raptor' && ['normal', 'any', 'adjacentFoe', 'randomNormal'].includes(move.target) &&
+				target.hp && target.hp <= target.maxhp / 4) priority++;
+			if (targetAbility === 'Majestic Aura' && priority > 0) return 0;
+			if (targetAbility === 'Water Compaction' && attackType === 'Water' && target.boosts.def !== 6) return 0;
+			if (targetAbility === 'Multitype' && ['soak', 'forestscurse', 'trickortreat'].includes(move.id)) return 0;
+		}
 
 		if (hardcoreMode && (move.category === 'Status' || dex.gen < 7)) return null;
 		if (move.id === 'struggle' && dex.gen > 1) return 1;
@@ -2171,15 +2213,15 @@ export class BattleTooltips {
 		let inflictsStatus = null;
 		let inflictsEffect = null;
 		if (category === 'Status') {
-			if (['glare', 'stunspore', 'thunderwave'].includes(move.id)) inflictsStatus = 'par';
+			if (['glare', 'stunspore', 'thunderwave', 'perfectglare', 'electroswing'].includes(move.id)) inflictsStatus = 'par';
 			if (['toxic', 'poisongas', 'poisonpowder'].includes(move.id)) inflictsStatus = 'psn';
 			if ([
-				'darkvoid', 'grasswhistle', 'hypnosis', 'lovelykiss', 'sing', 'sleeppowder', 'spore', 'yawn',
+				'darkvoid', 'grasswhistle', 'hypnosis', 'lovelykiss', 'sing', 'sleeppowder', 'spore', 'yawn', 'bluenote',
 			].includes(move.id)) inflictsStatus = 'slp';
 			if (move.id === 'willowisp') inflictsStatus = 'brn';
 			if (move.id === 'chillingtouch') inflictsStatus = 'frb';
 			if (['block', 'meanlook', 'spiderweb'].includes(move.id)) inflictsEffect = 'trapped';
-			if (['confuseray', 'supersonic', 'sweetkiss', 'teeterdance'].includes(move.id)) inflictsEffect = 'confusion';
+			if (['confuseray', 'supersonic', 'sweetkiss', 'teeterdance', 'discofever'].includes(move.id)) inflictsEffect = 'confusion';
 		}
 
 		/** any factor that's "effectiveness-like" rather than literal type effectiveness */
@@ -2208,7 +2250,7 @@ export class BattleTooltips {
 			}
 			if (move.flags['powder'] && tType.damageTaken?.['powder'] === Dex.IMMUNE) otherFactor = 0;
 			if (move.flags['powder'] && targetAbility === 'Overcoat' && dex.gen >= 6) otherFactor = 0;
-			if (move.flags['sound'] && targetAbility === 'Soundproof') otherFactor = 0;
+			if ((move.flags.sound || (move.id === 'starburst' && attackType === 'Sound')) && targetAbility === 'Soundproof') otherFactor = 0;
 			if (move.flags['bullet'] && targetAbility === 'Bulletproof') otherFactor = 0;
 
 			// regular type effectiveness
@@ -2236,6 +2278,8 @@ export class BattleTooltips {
 			} else {
 				factor *= [1, 2, 0.5, 0][tType.damageTaken?.[attackType] || 0] ?? 1;
 			}
+			if (move.id === 'flavortest') factor *= [1, 2, 0.5, 0][tType.damageTaken?.Ice || 0];
+			if (move.id === 'flyingpress' && dex.modid === 'gen9xenoverse') factor *= [1, 2, 0.5, 0][tType.damageTaken?.Flying || 0];
 			if (move.id === 'sheercold' && targetType === 'Ice') otherFactor = 0;
 		}
 
@@ -2375,6 +2419,11 @@ export class BattleTooltips {
 
 		let pokemon = value.pokemon;
 		// Sure-hit accuracy
+		if (this.battle.dex.modid === 'gen9xenoverse' && ['bodyslam', 'flyingpress', 'phantomforce', 'flavortest'].includes(move.id) &&
+			(target || pokemon.side.foe.active[0])?.volatiles['minimize']) {
+			value.set(0, "Minimize");
+			return value;
+		}
 		if (move.id === 'toxic' && this.battle.gen >= 6 && this.pokemonHasType(pokemon, 'Poison')) {
 			value.set(0, "Poison type");
 			return value;
@@ -2531,6 +2580,9 @@ export class BattleTooltips {
 		const modifiedStats = this.calculateModifiedStats(pokemon, serverPokemon);
 
 		value.reset(move.basePower);
+		if ((move.id === 'papercut' || move.id === 'furycutter') && pokemon.volatiles['furycutter']?.[1]) {
+			value.modify(pokemon.volatiles['furycutter'][1], move.name);
+		}
 
 		if (move.id === 'acrobatics') {
 			if (!serverPokemon.item) {
@@ -2784,10 +2836,10 @@ export class BattleTooltips {
 			value.abilityModify(1.3, "Sheer Force");
 		}
 		if (move.flags['contact']) {
-			value.abilityModify(1.3, "Tough Claws");
+			value.abilityModify(this.battle.dex.modid === 'gen9xenoverse' ? 4 / 3 : 1.3, "Tough Claws");
 		}
-		if (move.flags['sound']) {
-			value.abilityModify(1.3, "Punk Rock");
+		if (move.flags.sound || (move.id === 'starburst' && moveType === 'Sound')) {
+			value.abilityModify(this.battle.dex.modid === 'gen9xenoverse' ? 1.2 : 1.3, "Punk Rock");
 		}
 		if (move.flags['slicing']) {
 			value.abilityModify(1.5, "Sharpness");
@@ -2812,12 +2864,16 @@ export class BattleTooltips {
 			move.category !== 'Status' && allowTypeOverride && !move.isZ && !move.isMax &&
 			!move.id.startsWith('hiddenpower')
 		) {
-			if (move.type === 'Normal') {
-				value.abilityModify(this.battle.gen > 6 ? 1.2 : 1.3, "Aerilate");
+			if (move.type === 'Normal' && !(move.id === 'elepunch' && value.tryItem(heldItem.name) &&
+				['smoothrock', 'heatrock', 'damprock', 'icyrock', 'kingsrock'].includes(heldItem.id))) {
+				const boost = this.battle.gen > 6 && this.battle.dex.modid !== 'gen9xenoverse' ? 1.2 : 1.3;
+				value.abilityModify(boost, "Aerilate");
 				value.abilityModify(1.2, "Dragonize");
-				value.abilityModify(1.2, "Galvanize");
-				value.abilityModify(this.battle.gen > 6 ? 1.2 : 1.3, "Pixilate");
-				value.abilityModify(this.battle.gen > 6 ? 1.2 : 1.3, "Refrigerate");
+				value.abilityModify(1.3, "Equalize");
+				value.abilityModify(1.3, "Scalate");
+				value.abilityModify(boost, "Galvanize");
+				value.abilityModify(boost, "Pixilate");
+				value.abilityModify(boost, "Refrigerate");
 				value.abilityModify(this.battle.gen > 6 ? 1.2 : 1.3, "Intoxicate");
 				value.abilityModify(this.battle.gen > 6 ? 1.2 : 1.3, "Atomizate");
 				value.abilityModify(this.battle.gen > 6 ? 1.2 : 1.3, "Energizate");
@@ -2962,6 +3018,28 @@ export class BattleTooltips {
 
 		// Item
 		value = this.getItemBoost(move, value, moveType);
+
+		if (this.battle.dex.modid === 'gen9xenoverse') {
+			if (moveType === 'Electric' && this.battle.getAllActive().some(p => p.volatiles['mudsport'])) value.modify(0.33, 'Mud Sport');
+			if (moveType === 'Fire' && this.battle.getAllActive().some(p => p.volatiles['watersport'])) value.modify(0.33, 'Water Sport');
+			if (target && !this.battle.hardcoreMode) {
+				const ability = target.effectiveAbility();
+				if (ability === 'Mystic Wind' && ['Dragon', 'Bug', 'Dark', 'Fighting'].includes(moveType)) value.modify(0.5, ability);
+				if (!value.tryAbility('Mold Breaker') && !value.tryAbility('Teravolt') && !value.tryAbility('Turboblaze')) {
+					if (ability === 'Punk Rock' && (move.flags.sound || (move.id === 'starburst' && moveType === 'Sound'))) value.modify(0.5, ability);
+					if (ability === 'Solar Prominence') value.modify(0.7, ability);
+					if (ability === 'Cream Shield') value.modify(Math.floor(100 - 0.7 * Math.floor(target.hp * 100 / target.maxhp)) / 100, ability);
+					if (ability === 'Water Stream') {
+						const { min, max } = this.getSpeedRange(target);
+						const speed = modifiedStats.spe * 100;
+						if (speed < max * 100) {
+							value.setRange(value.value * Math.max(30, Math.floor(speed / max)) / 100,
+								(value.maxValue || value.value) * Math.max(30, Math.min(100, Math.floor(speed / min))) / 100, ability);
+						}
+					}
+				}
+			}
+		}
 
 		// Terastal base power floor
 		if (
@@ -3177,7 +3255,7 @@ export class BattleTooltips {
 		// Gems
 		if (BattleTooltips.noGemMoves.includes(moveName)) return value;
 		if (itemName === moveType + ' Gem') {
-			value.itemModify(this.battle.gen < 6 ? 1.5 : 1.3);
+			value.itemModify(this.battle.gen < 6 || this.battle.dex.modid === 'gen9xenoverse' ? 1.5 : 1.3);
 			return value;
 		}
 
