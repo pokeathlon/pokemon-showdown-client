@@ -94,8 +94,8 @@ function requireNoCache(pathSpec) {
 	index = index.concat(Object.keys(Dex.data.TypeChart).map(x => toID(x) + ' type'));
 	index = index.concat(['physical', 'special', 'status', 'bite', 'bullet', 'contact', 'dance', 'heal', 'powder', 'pulse', 'punch', 'slicing', 'sound', 'wind', 'Pivot', 'Crit', 'Priority', 'Multihit', 'Secondary', 'Recoil', 'Spread'].map(x => toID(x) + ' category'));
 	index = index.concat([
-		'pokeathlon', 'insurgence', 'uranium', 'mysterygift', 'poa', 'infinity', 'digimon', 'mariomon', 'soulstones',
-	, 'xenoverse'].map(x => toID(x) + ' egggroup'));
+		'pokeathlon', 'insurgence', 'uranium', 'mysterygift', 'poa', 'infinity', 'digimon', 'mariomon', 'soulstones', 'xenoverse',
+	].map(x => toID(x) + ' egggroup'));
 	index = index.concat([
 		'ou', 'uu', 'ru', 'nu', 'pu', 'zu', 'lc', 'nfe', 'uber', 'uubl', 'rubl', 'nubl', 'publ', 'zubl', 'cap', 'caplc', 'capnfe',
 	].map(x => toID(x) + ' tier'));
@@ -324,7 +324,6 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 		const isInsg = ('' + genIdent).endsWith('.833');
 		const isNatDexU = ('' + genIdent).endsWith('.84');
 		const isUranium = ('' + genIdent).endsWith('.844');
-		const isNatDexXenoverse = ('' + genIdent).endsWith('.86');
 		const isXenoverse = ('' + genIdent).endsWith('.866');
 		const isNatDexInf = ('' + genIdent).endsWith('.87');
 		const isInfinity = ('' + genIdent).endsWith('.877');
@@ -356,7 +355,7 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 			if (isChaosMayhem) genStr += 'chaosmayhem';
 			if (isNatDexInsg || isInsg) genStr += 'insurgence';
 			if (isNatDexU || isUranium) genStr += 'uranium';
-			if (isNatDexXenoverse || isXenoverse) genStr += 'xenoverse';
+			if (isXenoverse) genStr += 'xenoverse';
 			if (isNatDexInf || isInfinity) genStr += 'infinity';
 			if (isMariomon || isMariomonVGC) genStr += 'mariomon';
 			if (isSoulstones) genStr += 'soulstones';
@@ -481,7 +480,7 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 					if (species.isMega || species.isNonstandard === "Custom") tier = 'Illegal';
 					return tier;
 				}
-				if (isNatDexPOA || isNatDexInsg || isNatDexU || isNatDexXenoverse || isNatDexInf || isNatDexChaos || isChaosFusions || isChaosMayhem) {
+				if (isNatDexPOA || isNatDexInsg || isNatDexU || isNatDexInf || isNatDexChaos || isChaosFusions || isChaosMayhem) {
 					let tier = isDoubles ? species.doublesTier : species.natDexTier;
 					if (isNatDexPOA && species.isNonstandard && species.isNonstandard !== "Unobtainable") tier = 'Illegal';
 					return tier;
@@ -489,6 +488,7 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 				if (isPOA || isInsg || isUranium || isXenoverse || isInfinity || isMariomon || isChampionsMariomon || isSoulstones) {
 					let tier = isDoubles ? species.doublesTier : species.tier;
 					if (species.isNonstandard === "Custom") tier = 'Illegal';
+					if (isXenoverse && isDoubles && tier === species.tier && !['LC', 'NFE', 'Illegal'].includes(tier)) tier = 'New';
 					if ((isPOA) && ["Custom", "Unobtainable"].includes(species.isNonstandard)) tier = 'Illegal';
 					return tier;
 				}
@@ -666,7 +666,7 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 			BattleTeambuilderTable['gen9ssb'].tiers = tiers;
 			BattleTeambuilderTable['gen9ssb'].overrideTier = overrideTier;
 			BattleTeambuilderTable['gen9ssb'].formatSlices = formatSlices;
-		} else if (isFusions || isNatDexFusions || isInsg || isNatDexInsg || isUranium || isNatDexU || isXenoverse || isNatDexXenoverse || isInfinity || isNatDexInf || isMariomon || isChampionsMariomon || isNatDexChaos || isChaosFusions || isChaosMayhem || isSoulstones) {
+		} else if (isFusions || isNatDexFusions || isInsg || isNatDexInsg || isUranium || isNatDexU || isXenoverse || isInfinity || isNatDexInf || isMariomon || isChampionsMariomon || isNatDexChaos || isChaosFusions || isChaosMayhem || isSoulstones) {
 			BattleTeambuilderTable[gen] = {};
 			BattleTeambuilderTable[gen].tiers = tiers;
 			BattleTeambuilderTable[gen].overrideTier = overrideTier;
@@ -765,7 +765,7 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 				continue;
 			}
 			if (item.isNonstandard && !isMetBattle) {
-				if (isNatDex || isNDChampions || isNatDexFusions || isNatDexPOA || isNatDexXenoverse || isNatDexChaos) {
+				if (isNatDex || isNDChampions || isNatDexFusions || isNatDexPOA || isNatDexChaos) {
 					let curItem = item;
 					let curGen = genNum;
 					while (curItem.isNonstandard && curGen >= 7) {
