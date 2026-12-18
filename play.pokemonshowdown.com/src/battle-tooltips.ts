@@ -1524,7 +1524,8 @@ export class BattleTooltips {
 		if (item === 'dragonfang' && (species === 'Clamperl-Delta' || fusionSpecies === 'Clamperl-Delta')) {
 			stats.atk *= 2;
 		}
-		if (item === 'souldew' && this.battle.gen <= 6 && (species === 'Latios' || species === 'Latias')) {
+		if (item === 'souldew' && (this.battle.gen <= 6 || this.battle.dex.modid === 'gen9xenoverse') &&
+			(species === 'Latios' || species === 'Latias')) {
 			stats.spa = Math.floor(stats.spa * 1.5);
 			stats.spd = Math.floor(stats.spd * 1.5);
 		}
@@ -2424,7 +2425,8 @@ export class BattleTooltips {
 			value.set(0, "Minimize");
 			return value;
 		}
-		if (move.id === 'toxic' && this.battle.gen >= 6 && this.pokemonHasType(pokemon, 'Poison')) {
+		if (move.id === 'toxic' && this.battle.gen >= 6 && this.battle.dex.modid !== 'gen9xenoverse' &&
+			this.pokemonHasType(pokemon, 'Poison')) {
 			value.set(0, "Poison type");
 			return value;
 		}
@@ -2491,6 +2493,15 @@ export class BattleTooltips {
 		} else if (value.tryAbility('Tormented') && move.category === 'Special') {
 			accuracyModifiers.push(3277);
 			value.abilityModify(0.8, "Tormented");
+		}
+
+		if (this.battle.dex.modid === 'gen9xenoverse') {
+			const foe = target || (pokemon.side.foe.active.length === 1 && pokemon.side.foe.active[0]);
+			if (foe && ['Bright Powder', 'Lax Incense'].includes(foe.item) && !foe.volatiles['embargo'] &&
+				foe.effectiveAbility() !== 'Klutz' && !this.battle.hasPseudoWeather('Magic Room')) {
+				accuracyModifiers.push(3724);
+				value.modify(10 / 11, foe.item);
+			}
 		}
 
 		if (value.tryItem('Wide Lens')) {
@@ -2755,10 +2766,18 @@ export class BattleTooltips {
 		// Moves which have base power changed due to items
 		if (serverPokemon.item) {
 			let item = this.battle.dex.items.get(serverPokemon.item);
-			if (move.id === 'fling' && item.fling) {
+			if (this.battle.dex.modid === 'gen9xenoverse' && (move.id === 'fling' || move.id === 'naturalgift')) {
+				const species = pokemon.getSpecies(serverPokemon).baseSpecies;
+				const power = move.id === 'fling' ? item.fling?.basePower : item.naturalGift?.basePower;
+				if (!power || item.megaStone || (item.onPlate && species === 'Bidoof-Legend') || (item.onDrive && species === 'Genesect')) {
+					value.set(0, "Cannot use this item");
+				} else if (value.tryItem(item.name)) {
+					value.set(power, item.name);
+					if (item.id === 'muscleband') value.itemModify(1.1);
+				}
+			} else if (move.id === 'fling' && item.fling) {
 				value.itemModify(item.fling.basePower);
-			}
-			if (move.id === 'naturalgift' && item.naturalGift) {
+			} else if (move.id === 'naturalgift' && item.naturalGift) {
 				value.itemModify(item.naturalGift.basePower);
 			}
 			if (move.id === 'deserttempest' && item.id === 'smoothrock') {
@@ -2779,6 +2798,7 @@ export class BattleTooltips {
 					else if (targetWeight >= 50) basePower = 80;
 					else if (targetWeight >= 25) basePower = 60;
 					else if (targetWeight >= 10) basePower = 40;
+					if (this.battle.dex.modid === 'gen9xenoverse' && [10, 25, 50, 100, 200].includes(targetWeight)) basePower -= 20;
 				} else {
 					basePower = 40;
 					if (pokemonWeight >= targetWeight * 5) basePower = 120;
@@ -3234,7 +3254,7 @@ export class BattleTooltips {
 		}
 
 		// Pokemon-specific items
-		if (item.name === 'Soul Dew' && this.battle.gen < 7) return value;
+		if (item.name === 'Soul Dew' && (this.battle.gen < 7 || this.battle.dex.modid === 'gen9xenoverse')) return value;
 		if (BattleTooltips.orbUsers[speciesName]?.includes(item.name) &&
 			BattleTooltips.orbTypes[item.name]?.includes(moveType)) {
 			value.itemModify(1.2);

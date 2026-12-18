@@ -456,6 +456,9 @@ export class Pokemon implements PokemonDetails, PokemonHealth {
 		return '' + badBoostTable[-this.boosts[boostStat]] + '&nbsp;' + boostStatTable[boostStat];
 	}
 	getWeightKg(serverPokemon?: ServerPokemon) {
+		if (this.side.battle.dex.modid === 'gen9xenoverse' && this.volatiles.autotomize) {
+			return Math.max(this.getSpecies(serverPokemon).weightkg / 2 ** this.volatiles.autotomize[1], 0.1);
+		}
 		let autotomizeFactor = this.volatiles.autotomize?.[1] * 100 || 0;
 		return Math.max(this.getSpecies(serverPokemon).weightkg - autotomizeFactor, 0.1);
 	}
