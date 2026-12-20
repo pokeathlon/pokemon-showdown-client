@@ -3955,6 +3955,7 @@
 
 			var formCount = forms.length;
 			for (var i = 0; i < formCount; i++) {
+				var formSpecies = !i && species.battleOnly ? species : dex.species.get(forms[i]);
 				var formid = forms[i].substring(baseid.length);
 				var form = (formid ? formid[0].toUpperCase() + formid.slice(1) : '');
 				var spriteid = baseid + (form ? '-' + formid : '');
@@ -3964,13 +3965,13 @@
 				var spriteDim = 'width: ' + spriteSize + 'px; height: ' + spriteSize + 'px;';
 				var resize = (data.h ? 'background-size:' + data.h + 'px;' : '');
 				buf += '<button name="setForm" value="' + form + '" style="';
-				if (species.eggGroups.includes('Insurgence')) {
+				if (formSpecies.eggGroups.includes('Insurgence')) {
 					buf += 'background-image: url(https://play.pokeathlon.com/sprites/fangame-sprites/insurgence/front/' + baseid + toID(formid) + '.png); width: 120px; height: 120px; background-size: 120px;" class="option';
-				} else if (species.eggGroups.includes('Pokeathlon')) {
+				} else if (formSpecies.eggGroups.includes('Pokeathlon')) {
 					buf += 'background-image: url(https://play.pokeathlon.com/sprites/fangame-sprites/pokeathlon/front/' + baseid + toID(formid) + '.gif); width: 120px; height: 120px; background-size: 120px;" class="option';
-				} else if (species.eggGroups.includes('Uranium')) {
+				} else if (formSpecies.eggGroups.includes('Uranium')) {
 					buf += 'background-image: url(https://play.pokeathlon.com/sprites/fangame-sprites/uranium/front/' + baseid + toID(formid) + '.png); width: 120px; height: 120px; background-size: 120px;" class="option';
-				} else if (species.eggGroups.includes('Xenoverse')) {
+				} else if (formSpecies.eggGroups.includes('Xenoverse')) {
 					buf += 'background-image: url(https://play.pokeathlon.com/sprites/fangame-sprites/xenoverse/front/' + baseid + toID(formid) + '.gif); width: 120px; height: 120px; background-size: 120px;" class="option';
 				} else {
 					buf += 'background-image: url(' + Dex.resourcePrefix + data.spriteDir + '/' + spriteid + '.png); ' + spriteDim + resize + '" class="option';
@@ -3984,9 +3985,10 @@
 			this.$el.html(buf).css({ 'max-width': (4 + maxSpriteSize) * 7 });
 		},
 		setForm: function (form) {
-			var species = Dex.species.get(this.curSet.species);
+			var dex = this.room.curTeam.dex;
+			var species = dex.species.get(this.curSet.species);
 			if (form && form !== species.form) {
-				this.curSet.species = Dex.species.get(species.baseSpecies + form).name;
+				this.curSet.species = dex.species.get(species.baseSpecies + form).name;
 			} else if (!form) {
 				this.curSet.species = species.baseSpecies;
 			}

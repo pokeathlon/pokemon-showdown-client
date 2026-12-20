@@ -812,8 +812,14 @@ export class BattleTooltips {
 			if (this.battle.dex.modid === 'gen9xenoverse') {
 				if (category === 'Status' && value.tryAbility('Prankster')) priority += 2;
 				if (move.type === 'Flying' && value.tryAbility('Gale Wings')) priority++;
-				if (value.tryAbility('Raptor') && ['normal', 'any', 'adjacentFoe', 'randomNormal'].includes(move.target) &&
-					foeActive[0]?.hp && foeActive[0].hp <= foeActive[0].maxhp / 4) priority++;
+				if (value.tryAbility('Raptor') && ['normal', 'any', 'adjacentFoe', 'randomNormal'].includes(move.target)) {
+					const targets = foeActive.filter(foe => foe?.hp && foe.hp <= foe.maxhp / 4);
+					if (targets.length && targets.length === foeActive.length) {
+						priority++;
+					} else if (targets[0]) {
+						text += TL`+1 priority from Raptor against ${BattleLog.escapeHTML(this.getNickname(targets[0]))}.` + '</p><p>';
+					}
+				}
 			}
 			if (priority > 1) {
 				text += TL`Nearly always moves first (priority +${priority}).` + '</p><p>';
@@ -2193,9 +2199,10 @@ export class BattleTooltips {
 		const targetTypes = target.getTypeList();
 		const sourceAbility = source.effectiveAbility();
 		// Mold Breaker doesn't ignore _everything_, but it sure ignores everything that affects effectiveness
-		const targetAbility = hardcoreMode || [
+		const ignoreAbility = hardcoreMode || [
 			'Mold Breaker', 'Teravolt', 'Turboblaze',
-		].includes(sourceAbility) ? '' : target.effectiveAbility();
+		].includes(sourceAbility);
+		const targetAbility = ignoreAbility ? '' : target.effectiveAbility();
 		const dex = this.battle.dex;
 		const xenoverse = dex.modid === 'gen9xenoverse';
 		const ringTarget = target.item === 'Ring Target' && (!xenoverse || (
@@ -2208,7 +2215,7 @@ export class BattleTooltips {
 			if (move.type === 'Flying' && sourceAbility === 'Gale Wings') priority++;
 			if (sourceAbility === 'Raptor' && ['normal', 'any', 'adjacentFoe', 'randomNormal'].includes(move.target) &&
 				target.hp && target.hp <= target.maxhp / 4) priority++;
-			if (targetAbility === 'Majestic Aura' && priority > 0) return 0;
+			if (priority > 0 && !ignoreAbility && target.side.active.some(ally => ally?.effectiveAbility() === 'Majestic Aura')) return 0;
 			if (targetAbility === 'Water Compaction' && attackType === 'Water' && target.boosts.def !== 6) return 0;
 			if (targetAbility === 'Multitype' && ['soak', 'forestscurse', 'trickortreat'].includes(move.id)) return 0;
 		}

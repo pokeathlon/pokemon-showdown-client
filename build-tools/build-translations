@@ -46,7 +46,7 @@ function addModText(Dex, text) {
 		for (const table of ['Moves', 'Abilities', 'Items']) {
 			for (const id in modData[table]) {
 				const entry = modData[table][id];
-				const { desc, shortDesc } = mod === 'gen9xenoverse' && entry.placeholderFor ?
+				const { desc, shortDesc } = entry.placeholderFor ?
 					text[table][Dex.toID(entry.placeholderFor)] || entry : entry;
 				if (!desc && !shortDesc) continue;
 				text[table][id] = {

@@ -488,6 +488,10 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 				if (isPOA || isInsg || isUranium || isXenoverse || isInfinity || isMariomon || isChampionsMariomon || isSoulstones) {
 					let tier = isDoubles ? species.doublesTier : species.tier;
 					if (species.isNonstandard === "Custom") tier = 'Illegal';
+					if (!isDoubles && !species.forme && species.requiredItem && tier !== 'Illegal') {
+						const mega = Dex.mod(gen).items.get(species.requiredItem).megaStone?.[species.name];
+						if (mega) tier = Dex.mod(gen).species.get(mega).tier;
+					}
 					if (isXenoverse && isDoubles && tier === species.tier && !['LC', 'NFE', 'Illegal'].includes(tier)) tier = 'New';
 					if ((isPOA) && ["Custom", "Unobtainable"].includes(species.isNonstandard)) tier = 'Illegal';
 					return tier;
@@ -1309,8 +1313,8 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 		const modlearnsets = {};
 		BattleTeambuilderTable[learnsetmod].learnsets = modlearnsets;
 		for (const id in Dex.mod(learnsetmod).data.Learnsets) {
-			const learnset = Dex.mod(learnsetmod).data.Learnsets[id].learnset;
-			if (!learnset || (Dex.data.Learnsets[id] && JSON.stringify(Dex.data.Learnsets[id].learnset) === JSON.stringify(learnset))) continue;
+			const learnset = Dex.mod(learnsetmod).data.Learnsets[id].learnset || {};
+			if (JSON.stringify(Dex.data.Learnsets[id]?.learnset || {}) === JSON.stringify(learnset)) continue;
 			modlearnsets[id] = {};
 			for (const moveid in learnset) {
 				const gens = learnset[moveid].map(x => Number(x[0]));
@@ -1459,8 +1463,8 @@ process.stdout.write("Building `data/teambuilder-tables.js`... ");
 		const modDex = Dex.mod(mod);
 		const modData = modDex.data;
 		const parentDex = Dex.forGen(modDex.gen);
-		const speciesKeys = overrideSpeciesKeys;
-		const moveKeys = overrideMoveKeys;
+		const speciesKeys = [...overrideSpeciesKeys, 'eggGroups', 'weightkg'];
+		const moveKeys = [...overrideMoveKeys, 'secondaries', 'selfSwitch'];
 
 		const overrideSpeciesData = {};
 		BattleTeambuilderTable[mod].overrideSpeciesData = overrideSpeciesData;
@@ -1599,6 +1603,7 @@ process.stdout.write("Building `data/moves,items,abilities,typechart,learnsets.j
 
 {
 	const Items = Dex.data.Items;
+	for (const id in Items) Items[id].fling = Dex.items.get(id).fling;
 	const buf = 'exports.BattleItems = ' + es3stringify(Items) + ';';
 	fs.writeFileSync('play.pokemonshowdown.com/data/items.js', buf);
 	fs.writeFileSync('play.pokemonshowdown.com/data/items.json', JSON.stringify(Items));

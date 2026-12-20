@@ -119,6 +119,8 @@ TEXT_LANGUAGE_TABLE['en-afd'] = {
 
 type TranslatableEffect = Species | Item | Ability | Move | NatureEffect | Type;
 
+const fangames = ["Infinite Fusion", "Pokeathlon", "Insurgence", "Uranium", "Infinity", "Mariomon", "Soulstones", "Xenoverse"];
+
 const TEXT_TABLES = {
 	Item: 'Items',
 	Ability: 'Abilities',
@@ -982,7 +984,7 @@ export const Dex = new class implements ModdedDex {
 			return spriteData;
 		}
 
-		for (let fangame of ["Infinite Fusion", "Pokeathlon", "Insurgence", "Uranium", "Infinity", "Mariomon", "Soulstones", "Xenoverse"]) {
+		for (const fangame of fangames) {
 			if (species.eggGroups.includes(fangame)) {
 				if (species.eggGroups.includes("Digimon")) spriteData.url = Dex.resourcePrefix + 'sprites/fangame-sprites/infinity/digimon/' + (spriteData.isFrontSprite ? 'front' : 'back') + (spriteData.shiny ? '-shiny' : '') + '/' + species.id + '.png';
 				else if (species.eggGroups.includes("Mariomon") && (Dex.afdMode || options.afd)) {
@@ -1317,7 +1319,7 @@ export const Dex = new class implements ModdedDex {
 			return `background-image:url(${url});background-position:${data.x}px ${data.y}px;background-repeat:no-repeat;background-size:100px;image-rendering:pixelated`;
 		}
 		const species = dex?.modid === 'gen9xenoverse' ? dex.species.get(pokemon.species) : Dex.species.get(pokemon.species);
-		for (let fangame of ["Infinite Fusion", "Pokeathlon", "Insurgence", "Uranium", "Infinity", "Mariomon", "Soulstones", "Xenoverse"]) {
+		for (const fangame of fangames) {
 			if (species.eggGroups.includes(fangame)) {
 				let url = Dex.resourcePrefix + 'sprites/fangame-sprites/' + toID(fangame) + (!["Infinite Fusion"].includes(fangame) ? '/front' + shiny : '') + '/' + toID(pokemon.species) + (["Pokeathlon", "Uranium", "Xenoverse"].includes(fangame) ? '.gif' : '.png');
 				if (species.eggGroups.includes('Digimon')) url = Dex.resourcePrefix + 'sprites/fangame-sprites/infinity/digimon/front' + shiny + '/' + toID(pokemon.species) + '.png';
@@ -1573,13 +1575,23 @@ export class ModdedDex {
 	species = {
 		get: (name: string): Species => {
 			let id = toID(name);
-			const originalId = id;
-			const mewtwoX = this.modid === 'gen9xenoverse' && id === 'mewtwox' && window.BattlePokedex?.[id];
-			if (!mewtwoX && window.BattleAliases && id in BattleAliases) {
-				name = BattleAliases[id];
-				id = toID(name);
+			const table = window.BattleTeambuilderTable[this.modid];
+			const alias = window.BattleAliases?.[id];
+			let baseSpecies = Dex.species.get(name);
+			if (alias && baseSpecies.id !== id && window.BattlePokedex?.[id] && id in table.overrideTier) {
+				baseSpecies = new Species(id, name, BattlePokedex[id]);
 			}
-			const baseSpecies = mewtwoX ? new Species(id, name, mewtwoX) : Dex.species.get(originalId || name);
+			if (alias && id !== toID(alias) && id.startsWith(toID(alias))) {
+				const base = this.species.get(alias);
+				const forme = base.cosmeticFormes?.find(form => toID(form) === id);
+				if (forme) {
+					const fangame = fangames.find(game => this.modid.endsWith(toID(game)));
+					return new Species(id, forme, {
+						...base, name: forme, forme: forme.slice(base.name.length + 1),
+						eggGroups: baseSpecies.id !== id && fangame ? [fangame] : base.eggGroups,
+					});
+				}
+			}
 			id = baseSpecies.id;
 			if (this.cache.Species.hasOwnProperty(id)) return this.cache.Species[id];
 
@@ -1591,17 +1603,13 @@ export class ModdedDex {
 					Object.assign(data, table.overrideSpeciesData[id]);
 				}
 			}
-			if (this.modid !== `gen${this.gen}`) {
-				const table = window.BattleTeambuilderTable[this.modid];
-				if (id in table.overrideSpeciesData) {
-					Object.assign(data, table.overrideSpeciesData[id]);
-				}
+			if (this.modid !== `gen${this.gen}` && id in table.overrideSpeciesData) {
+				Object.assign(data, table.overrideSpeciesData[id]);
 			}
 			if (this.gen < 3 || this.modid === 'gen7letsgo') {
 				data.abilities = { 0: "No Ability" };
 			}
 
-			const table = window.BattleTeambuilderTable[this.modid];
 			if (id in table.overrideTier) data.tier = table.overrideTier[id];
 			if (!data.tier && id.endsWith('totem')) {
 				data.tier = this.species.get(id.slice(0, -5)).tier;
