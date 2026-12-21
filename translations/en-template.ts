@@ -418,6 +418,7 @@ export const translations: TranslationCatalog = {
 	"Unrevealed Illusion user": null,
 	"Not revealed": null,
 	"Battle controls": null,
+	"+1 priority from Raptor against {BattleLog.escapeHTML(this.getNickname(targets[0]))}.": null,
 
 	// #endregion Battle
 
