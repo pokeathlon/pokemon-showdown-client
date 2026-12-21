@@ -1216,7 +1216,7 @@ export const Dex = new class implements ModdedDex {
 			}
 
 			if (species.eggGroups.includes("Xenoverse")) {
-				return `transparent url(${Dex.resourcePrefix}sprites/fangame-sprites/xenoverse/iconsprites/${iconId}.png) no-repeat 4px -1px / 32px`;
+				return `transparent url(${Dex.resourcePrefix}sprites/fangame-sprites/xenoverse/iconsprites/${iconId}.png) no-repeat scroll`;
 			}
 
 			if (iconId !== id) {
