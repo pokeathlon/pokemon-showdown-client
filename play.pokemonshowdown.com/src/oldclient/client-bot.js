@@ -62,7 +62,7 @@
 					var previous = Storage.prefs('botspeed');
 					Storage.prefs('botspeed', Math.round(previous ? previous * 0.7 + speed * 0.3 : speed));
 					var tree = data.analysis && data.analysis.tree;
-					if (tree) Bot.shape({turns: tree.turns / data.iterations, horizon: tree.playoutTurns / data.iterations}, 0.3);
+					if (tree) Bot.shape({turns: tree.turns / data.iterations}, 0.3);
 					if (Bot.room) Bot.room.updateSpeed();
 				}
 				break;
@@ -70,7 +70,7 @@
 				if (data.speed) Storage.prefs('botspeed', Math.round(data.speed));
 				if (data.search) Bot.shape(data.search, 1);
 				var known = Bot.device();
-				if (data.device) Storage.prefs('botdevice', Math.round(data.device));
+				if (data.device) Storage.prefs('botdevicespeed', Math.round(data.device));
 				if (Bot.room) Bot.room.measuring = false;
 				if (Bot.room && data.device && Math.round(data.device) !== known) Bot.post({type: 'schema', format: Bot.room.curFormat, speed: Bot.device()});
 				if (Bot.room) Bot.room.updateSpeed();
@@ -187,10 +187,10 @@
 		},
 		shape: function (search, weight) {
 			var previous = Storage.prefs('botsearch');
-			Storage.prefs('botsearch', previous && weight < 1 ? {turns: previous.turns * (1 - weight) + search.turns * weight, horizon: previous.horizon * (1 - weight) + search.horizon * weight} : search);
+			Storage.prefs('botsearch', previous && weight < 1 ? {turns: previous.turns * (1 - weight) + search.turns * weight} : search);
 		},
 		device: function () {
-			return +Storage.prefs('botdevice') || 0;
+			return +Storage.prefs('botdevicespeed') || 0;
 		},
 		save: function (fromRoom) {
 			var self = this;
@@ -254,9 +254,6 @@
 			buf += '<strong>Bot, turn ' + data.turn + ':</strong> ' + BattleLog.escapeHTML(chosen ? chosen.label : data.choice) + ' &middot; ' + count(analysis.iterations) + ' routes &middot; ' + (analysis.time / 1000).toFixed(1) + ' s</summary>';
 			buf += '<table style="border-collapse:collapse;margin:4px 0">';
 			buf += row('Branching depth', (tree.turns / iterations).toFixed(1) + ' turns (' + (tree.plies / iterations).toFixed(1) + ' decisions, max ' + tree.deepest + ' turns)');
-			buf += row('Look-ahead', (tree.playoutTurns / iterations).toFixed(1) + ' turns');
-			buf += row('Simulated turns', count(tree.playoutTurns));
-			buf += row('At turn cap', percent(tree.capped, iterations) + ' (cap ' + analysis.cap + ')');
 			if (analysis.method === 'oos') buf += row('Method', 'Online outcome sampling');
 			buf += '</table>';
 			if (chosen) {
@@ -667,7 +664,7 @@
 			var guesses = this.value('determinizations');
 			var rows = [['Speed', this.measuring ? 'Measuring...' : 'Not measured']];
 			if (!this.measuring && speed && search) {
-				rows = [['Routes per guess', '~' + (Math.round(speed * this.value('time') / 1000 / guesses / 10) * 10).toLocaleString()], ['Branching depth', search.turns.toFixed(1) + ' turns'], ['Look-ahead', search.horizon.toFixed(1) + ' turns'], ['Simulated turns', '~' + (Math.round(speed * this.value('time') / 1000 * search.horizon / 1000) * 1000).toLocaleString()]];
+				rows = [['Routes per guess', '~' + (Math.round(speed * this.value('time') / 1000 / guesses / 10) * 10).toLocaleString()], ['Branching depth', search.turns.toFixed(1) + ' turns']];
 			}
 			this.$('[data-speed]').html(rows.map(function (row) {
 				return '<tr><th style="text-align:right;font-weight:normal;padding-right:8px;width:min(230px,30vw)">' + row[0] + '</th><td>' + row[1] + '</td></tr>';
